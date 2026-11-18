@@ -20,7 +20,6 @@ pub fn show(
     if (display.root.getChildByName("menu")) |child| {
         child.visible = .hidden;
     }
-    _ = self.vertical_scroller_resize(display, scroller);
     display.need_relayout = true;
 }
 
@@ -65,7 +64,7 @@ pub fn init(self: *ByzScreen, app: *App) !void {
 
     scroller = try self.panel.add(.{
         .name = "scroll.panel",
-        .layout = .{ .x = .grows, .y = .shrinks },
+        .layout = .{ .x = .grows, .y = .grows, .weight = 100 },
         .child_align = .{ .x = .centre },
         .minimum = .{ .height = 500 },
         .type = .{
@@ -78,7 +77,6 @@ pub fn init(self: *ByzScreen, app: *App) !void {
                 .spacing = 2,
             },
         },
-        .on_resized = .{ .func = @ptrCast(&vertical_scroller_resize), .ptr = self },
     }, display);
 
     try display.add_paragraph(scroller, .subheading, "p1", "This Compilation is Copyright ©2005 by Robinson and Pierpont");
@@ -98,30 +96,6 @@ pub fn tapBack(
     try display.choosePanel("license.screen", event);
 }
 
-pub fn vertical_scroller_resize(
-    _: *ByzScreen,
-    display: *Display,
-    scroll: *Entity,
-) bool {
-    var updated = false;
-    const menu_area = MenuUI.menubar_height();
-    debug("handle resize. menu_height={d} root.height={d} scroller.top={d}, safe.top={d}, safe.bottom={d}", .{
-        menu_area,
-        display.root.rect.height,
-        scroll.rect.y,
-        display.safe_area.top,
-        display.safe_area.bottom,
-    });
-    const want_scroller_height = display.root.rect.height - scroll.rect.y - menu_area - display.safe_area.bottom - display.safe_area.top;
-    if (scroll.rect.height != want_scroller_height) {
-        scroll.rect.height = want_scroller_height;
-        scroll.minimum.height = scroll.rect.height;
-        scroll.maximum.height = scroll.rect.height;
-        updated = true;
-    }
-    return updated;
-}
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -131,8 +105,5 @@ const Display = engine.Display;
 const Entity = engine.Entity;
 const Event = engine.Event;
 
-const praxis = @import("praxis");
-
 const ac = @import("App.zig");
 const App = ac.App;
-const MenuUI = @import("MenuUI.zig");

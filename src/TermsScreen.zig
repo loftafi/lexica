@@ -16,7 +16,6 @@ pub fn show(
     if (display.root.getChildByName("menu")) |child| {
         child.visible = .hidden;
     }
-    _ = self.resizeScroller(display, self.scroller);
     display.need_relayout = true;
 }
 
@@ -29,8 +28,8 @@ pub fn init(self: *TermsScreen, app: *App) !void {
         \\  choosable avoid_safe_area
         \\  layout grows grows
         \\  align centre start
-        \\  minimum 100 100
-        \\  pad left=1em right=1em pad top=0.5em
+        \\  minimum 80 80
+        \\  pad left=1em right=1em top=0.5em bottom=0
         \\{
         \\  button name "heading_icon" icon_default "document icon" never_focus
         \\    layout grows shrinks
@@ -41,7 +40,7 @@ pub fn init(self: *TermsScreen, app: *App) !void {
         \\    style tinted accessibility_focus
         \\    layout grows shrinks align centre centre
         \\    text_size heading
-        \\    pad top=0.25em bottom=1em
+        \\    pad top=0.25em bottom=0.0em
         \\}
     , TermsScreen, self);
 
@@ -52,9 +51,9 @@ pub fn init(self: *TermsScreen, app: *App) !void {
 
     self.scroller = try self.panel.add(.{
         .name = "scroll.panel",
-        .layout = .{ .x = .grows, .y = .shrinks },
+        .layout = .{ .x = .grows, .y = .grows, .weight = 100 },
         .child_align = .{ .x = .centre },
-        .minimum = .{ .height = 500 },
+        .minimum = .{ .height = 300 },
         .type = .{
             .panel = .{
                 .scrollable = .{
@@ -65,7 +64,6 @@ pub fn init(self: *TermsScreen, app: *App) !void {
                 .spacing = 2,
             },
         },
-        .on_resized = .{ .func = @ptrCast(&resizeScroller), .ptr = self },
     }, display);
 
     const app_name = app.display.config.app_name orelse "This app";
@@ -94,30 +92,6 @@ pub fn tapBack(
         child.visible = .visible;
     }
     try display.choosePanel(self.app.preferences.panel.name, event);
-}
-
-pub fn resizeScroller(
-    _: *TermsScreen,
-    display: *Display,
-    scroll: *Entity,
-) bool {
-    var updated = false;
-    const menu_area = MenuUI.menubar_height();
-    debug("handle resize. menu_height={d} root.height={d} scroller.top={d}, safe.top={d}, safe.bottom={d}", .{
-        menu_area,
-        display.root.rect.height,
-        scroll.rect.y,
-        display.safe_area.top,
-        display.safe_area.bottom,
-    });
-    const want_scroller_height = display.root.rect.height - scroll.rect.y - menu_area - display.safe_area.bottom; // - display.safe_area.top;
-    if (scroll.rect.height != want_scroller_height) {
-        scroll.rect.height = want_scroller_height;
-        scroll.minimum.height = scroll.rect.height;
-        scroll.maximum.height = scroll.rect.height;
-        updated = true;
-    }
-    return updated;
 }
 
 const std = @import("std");

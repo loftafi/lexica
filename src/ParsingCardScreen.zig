@@ -44,7 +44,7 @@ pub fn show(
 
     try self.app.menu_ui.progress_bar.setVisibility(display, .visible);
     try self.app.menu_ui.toolbar.setVisibility(display, .hidden);
-    _ = self.app.menu_ui.resizeProgressBar(display, self.app.menu_ui.progress_bar);
+    self.app.menu_ui.positionProgressBar(display, self.app.menu_ui.progress_bar);
 
     // Adjust order of case buttons depending on user preference
     if (self.app.preference.uk_order) {
@@ -124,7 +124,8 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
 
     _ = try self.panel.add(.{
         .name = "top.expander",
-        .type = .{ .expander = .{ .weight = 0.7 } },
+        .layout = .{ .weight = 7 },
+        .type = .{ .expander = .{} },
     }, display);
 
     {
@@ -513,10 +514,9 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
 
     _ = try self.panel.add(.{
         .name = "bottom.expander",
-        .rect = .{ .x = 0, .y = 0, .width = 100, .height = 5 },
         .minimum = .{ .width = 100, .height = 5 },
-        .layout = .{ .x = .shrinks, .y = .shrinks },
-        .type = .{ .expander = .{ .weight = 1.3 } },
+        .layout = .{ .x = .grows, .y = .grows, .weight = 13 },
+        .type = .{ .expander = .{} },
     }, display);
 
     _ = try self.panel.add(.{

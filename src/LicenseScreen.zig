@@ -17,7 +17,6 @@ pub fn show(
     if (display.root.getChildByName("menu")) |child| {
         child.visible = .hidden;
     }
-    _ = self.resizeScroller(display, self.scroller);
     display.relayout();
     self.debug_tap_count = 0;
 }
@@ -31,7 +30,7 @@ pub fn init(self: *LicenseScreen, app: *App) !void {
         \\  layout grows grows
         \\  align centre start
         \\  minimum 100 100
-        \\  pad left=1em right=1em pad top=0.5em
+        \\  pad left=1em right=1em bottom=0 top=0.5em
         \\{
         \\  button name "heading_icon" icon_default "archive icon" never_focus
         \\    layout grows shrinks
@@ -42,7 +41,7 @@ pub fn init(self: *LicenseScreen, app: *App) !void {
         \\    style tinted accessibility_focus
         \\    layout grows shrinks align centre centre
         \\    text_size heading
-        \\    pad top=0.25em bottom=1em
+        \\    pad top=0.25em bottom=0em
         \\    on_pressed enableDebug
         \\}
     , LicenseScreen, self);
@@ -54,7 +53,7 @@ pub fn init(self: *LicenseScreen, app: *App) !void {
 
     self.scroller = try self.panel.add(.{
         .name = "scroll.panel",
-        .layout = .{ .x = .grows },
+        .layout = .{ .x = .grows, .y = .grows, .weight = 100 },
         .child_align = .{ .x = .centre },
         .minimum = .{ .height = 500 },
         .type = .{
@@ -66,10 +65,6 @@ pub fn init(self: *LicenseScreen, app: *App) !void {
                 .direction = .top_to_bottom,
                 .spacing = 2,
             },
-        },
-        .on_resized = .{
-            .func = @ptrCast(&resizeScroller),
-            .ptr = self,
         },
     }, display);
 
@@ -157,30 +152,6 @@ pub fn tapBack(
     try display.choosePanel(self.app.preferences.panel.name, event);
 }
 
-pub fn resizeScroller(
-    _: *LicenseScreen,
-    display: *Display,
-    scroll: *Entity,
-) bool {
-    var updated = false;
-    const menu_area = MenuUI.menubar_height();
-    debug("handle resize. menu_height={d} root.height={d} scroller.top={d}, safe.top={d}, safe.bottom={d}", .{
-        menu_area,
-        display.root.rect.height,
-        scroll.rect.y,
-        display.safe_area.top,
-        display.safe_area.bottom,
-    });
-    const want_scroller_height = display.root.rect.height - scroll.rect.y - menu_area - display.safe_area.bottom; // - display.safe_area.top;
-    if (scroll.rect.height != want_scroller_height) {
-        scroll.rect.height = want_scroller_height;
-        scroll.minimum.height = scroll.rect.height;
-        scroll.maximum.height = scroll.rect.height;
-        updated = true;
-    }
-    return updated;
-}
-
 pub fn enableDebug(
     self: *LicenseScreen,
     display: *Display,
@@ -207,7 +178,6 @@ const info = engine.log.info;
 const ac = @import("App.zig");
 const App = ac.App;
 
-const MenuUI = @import("MenuUI.zig");
 const ByzScreen = @import("ByzScreen.zig");
 const NotoScreen = @import("NotoScreen.zig");
 const LicenseInfoScreen = @import("LicenseInfoScreen.zig");

@@ -47,7 +47,6 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\  panel:scroller layout grows shrinks  scroll vertical
         \\    vertical align start start
         \\    pad left=1em right=1em minimum height=7em spacing 0.5em
-        \\    on_resized resizeScroller
         \\}
     , BibleReaderScreen, self);
 }
@@ -68,42 +67,13 @@ pub fn tapBack(
     _ = event;
 }
 
-pub fn resizeScroller(
-    _: *BibleReaderScreen,
-    display: *Display,
-    scroll: *Entity,
-) bool {
-    var updated = false;
-    const menu_area = MenuUI.menubar_height();
-    debug("handle resize. menu_height={d} root.height={d} scroller.top={d}, safe.top={d}, safe.bottom={d}", .{
-        menu_area,
-        display.root.rect.height,
-        scroll.rect.y,
-        display.safe_area.top,
-        display.safe_area.bottom,
-    });
-    const want_scroller_height = display.root.rect.height - scroll.rect.y - menu_area - display.safe_area.bottom - display.safe_area.top;
-    if (scroll.rect.height != want_scroller_height) {
-        scroll.rect.height = want_scroller_height;
-        scroll.minimum.height = scroll.rect.height;
-        scroll.maximum.height = scroll.rect.height;
-        updated = true;
-    }
-    return updated;
-}
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const AutoHashMap = std.AutoHashMap;
 
 const engine = @import("engine");
 const Display = engine.Display;
 const Entity = engine.Entity;
 const Event = engine.Event;
-const debug = engine.log.debug;
-const trace = engine.log.trace;
-const warn = engine.log.warn;
-const err = engine.log.err;
 const info = engine.log.info;
 
 const praxis = @import("praxis");
@@ -111,4 +81,3 @@ const Lang = praxis.Lang;
 const Form = praxis.Form;
 
 const App = @import("App.zig");
-const MenuUI = @import("MenuUI.zig");

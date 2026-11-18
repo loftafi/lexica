@@ -264,9 +264,8 @@ pub fn enableScreens(self: *App) !void {
     try self.display.setKeybinding(.escape, .{ .func = @ptrCast(&keypressEscape), .ptr = self });
     try self.display.setKeybinding(.ac_back, .{ .func = @ptrCast(&keypressEscape), .ptr = self });
 
-    if (self.display.getPanel("menu")) |menu| {
-        menu.visible = .visible;
-    }
+    try self.menu_ui.panel.setVisibility(self.display, .visible);
+
     try self.display.choosePanel("search.screen", &.{});
     self.display.relayout();
 

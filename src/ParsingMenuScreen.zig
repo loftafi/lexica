@@ -48,8 +48,7 @@ pub fn init(
         \\  align centre start
         \\  minimum 100 100
         \\  maximum width=420
-        \\  pad left=1em right=1em pad top=0.5em
-        \\  on_resized resizeVerticalScroller
+        \\  pad left=1em right=1em bottom=50 top=0.5em
         \\{
         \\  panel horizontal
         \\    layout grows shrinks align centre centre
@@ -68,7 +67,7 @@ pub fn init(
         \\      pad top=0em bottom=0em
         \\  }
         \\  panel:scroller name "scroll.panel" vertical spacing 0.5em
-        \\    layout grows shrinks align centre start
+        \\    layout grows grows align centre start
         \\    minimum height=600 scroll vertical
         \\  {
         \\  }
@@ -286,34 +285,6 @@ pub fn tapNewWordList(
     event: *const Event,
 ) error{OutOfMemory}!void {
     try self.app.list_new.show(display, entity, event);
-}
-
-pub fn resizeVerticalScroller(
-    self: *ParsingMenuScreen,
-    display: *Display,
-    _: *Entity,
-) bool {
-    var updated = false;
-
-    const menu_area = MenuUI.menubar_height();
-    debug("handle resize. menu_height={d} root.height={d} scroller.top={d}, safe.top={d}, safe.bottom={d}", .{
-        menu_area,
-        display.root.rect.height,
-        self.scroller.rect.y,
-        display.safe_area.top,
-        display.safe_area.bottom,
-    });
-    //const want_scroller_height = display.root.rect.height -
-    //    self.scroller.rect.y - menu_area - display.safe_area.bottom -
-    //    display.safe_area.top - 30;
-    const want_scroller_height = self.panel.rect.height - 60 - self.scroller.rect.y;
-    if (self.scroller.rect.height != want_scroller_height) {
-        self.scroller.rect.height = want_scroller_height;
-        self.scroller.minimum.height = self.scroller.rect.height;
-        self.scroller.maximum.height = self.scroller.rect.height;
-        updated = true;
-    }
-    return updated;
 }
 
 const std = @import("std");

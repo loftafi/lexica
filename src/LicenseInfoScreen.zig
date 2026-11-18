@@ -65,7 +65,6 @@ pub fn init(
                 .spacing = 22,
             },
         },
-        .on_resized = .{ .func = @ptrCast(&scroller_resize), .ptr = self },
     }, display);
 }
 
@@ -114,36 +113,6 @@ pub fn show(
 
     try display.choosePanel(panel_name, event);
     //try self.app.show_reader_menu();
-
-    _ = self.scroller_resize(display, self.scroller);
-}
-
-pub fn scroller_resize(self: *LicenseInfoScreen, display: *Display, _: *Entity) bool {
-    var scroll = self.scroller;
-    const shrink = -40;
-    var updated = false;
-
-    const menu_area = MenuUI.menubar_height();
-    debug("handle resize. menu_height={d} root.height={d} scroller.top={d}, safe.top={d}, safe.bottom={d}", .{
-        menu_area,
-        display.root.rect.height,
-        scroll.rect.y,
-        display.safe_area.top,
-        display.safe_area.bottom,
-    });
-    const want_scroller_height = display.root.rect.height -
-        scroll.rect.y -
-        menu_area -
-        //display.safe_area.bottom -
-        //display.safe_area.top -
-        shrink;
-    if (scroll.rect.height != want_scroller_height) {
-        scroll.rect.height = want_scroller_height;
-        scroll.minimum.height = scroll.rect.height;
-        scroll.maximum.height = scroll.rect.height;
-        updated = true;
-    }
-    return updated;
 }
 
 const std = @import("std");
@@ -153,12 +122,10 @@ const engine = @import("engine");
 const Display = engine.Display;
 const Entity = engine.Entity;
 const Event = engine.Event;
-const TextSize = engine.TextSize;
-const err = engine.log.err;
-const debug = engine.log.debug;
 const License = engine.License;
+const err = engine.log.err;
+
 const Resources = @import("resources").Resources;
-const MenuUI = @import("MenuUI.zig");
 
 const ac = @import("App.zig");
 const App = ac.App;

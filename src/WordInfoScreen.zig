@@ -98,7 +98,7 @@ pub fn init(
         \\            layout fixed shrinks align start centre rect width=10em
         \\    }
         \\      expander name "expander" weight 1
-        \\      panel:scroller layout grows shrinks  scroll horizontal
+        \\      panel:scroller layout grows shrinks weight 3 scroll horizontal
         \\        horizontal align start start
         \\        pad left=1em right=1em minimum height=7em spacing 0.5em
         \\      panel name "button.align" layout grows shrinks align centre centre

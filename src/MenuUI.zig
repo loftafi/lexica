@@ -3,16 +3,13 @@ pub const MenuUI = @This();
 
 app: *App = undefined,
 panel: *Entity = undefined,
-toolbar: *Entity = undefined,
-buttons: *Entity = undefined,
-bg: *Entity = undefined,
+
 progress_bar: *Entity = undefined,
+toolbar: *Entity = undefined,
 
 search_button: *Entity = undefined,
 parsing_button: *Entity = undefined,
 preferences_button: *Entity = undefined,
-
-pub const ICON_PAD = 10;
 
 pub fn init(self: *MenuUI, app: *App) !void {
     self.app = app;
@@ -20,8 +17,9 @@ pub fn init(self: *MenuUI, app: *App) !void {
 
     self.panel = try display.appendPanel(
         \\panel:panel name "menu" hidden not_choosable avoid_safe_area vertical
-        \\  layout grows grows align centre start
-        \\  on_resized resizeProgressBar
+        \\  layout grows grows align centre centre
+        \\  on_visibility displayMenus
+        \\  on_resized positionMenus
         \\{
         \\  panel:progress_bar hidden
         \\    pad top=1.0em bottom=0em left=2.2em right=2.2em
@@ -37,212 +35,110 @@ pub fn init(self: *MenuUI, app: *App) !void {
         \\      image "white rounded rect"
         \\      corner_radius 6 image_corner_radius 14
         \\  }
+        \\
+        \\  panel:toolbar visible name "toolbar" horizontal
+        \\    pad top=0em bottom=0.1em left=0em right=0em
+        \\    layout shrinks shrinks float spacing 2
+        \\  {
+        \\    button name "search.tool"
+        \\      layout shrinks shrinks
+        \\      pad 0.5em 0.5em 0.5em 0.5em
+        \\      icon_size width=1.5em height=1.5em
+        \\      on_pressed showSearchScreen
+        \\      icon_default "icon-list-search"
+        \\      icon_hover "icon-list-search"
+        \\      icon_pressed "icon-list-search"
+        \\
+        \\    button name "parsing.tool"
+        \\      layout shrinks shrinks
+        \\      pad 0.5em 0.5em 0.5em 0.5em
+        \\      icon_size width=1.5em height=1.5em
+        \\      on_pressed showParsingScreen
+        \\      icon_default "icon-parsing-check"
+        \\      icon_hover "icon-parsing-check"
+        \\      icon_pressed "icon-parsing-check"
+        \\
+        \\    button name "preferences.tool"
+        \\      layout shrinks shrinks
+        \\      pad 0.5em 0.5em 0.5em 0.5em
+        \\      icon_size width=1.5em height=1.5em
+        \\      on_pressed showPreferencesScreen
+        \\      icon_default "icon settings"
+        \\      icon_hover "icon settings"
+        \\      icon_pressed "icon settings"
+        \\  }
         \\}
     , MenuUI, self);
-
-    self.toolbar = try self.panel.add(.{
-        .name = "toolbar",
-        .rect = .{ .x = 0, .y = 100, .width = 150, .height = 100 },
-        .minimum = .{ .width = 400, .height = 130 },
-        .layout = .{ .x = .fixed, .y = .fixed, .position = .float },
-        .child_align = .{ .x = .start, .y = .end },
-        .type = .{ .panel = .{ .direction = .centre } },
-        .on_resized = .{ .func = @ptrCast(&resizeToolbar), .ptr = self },
-    }, display);
-
-    self.bg = try self.toolbar.add(.{
-        .name = "menu_bg",
-        .rect = .{ .x = 0, .y = 0, .width = 550, .height = 100 },
-        .minimum = .{ .width = 300, .height = 130 },
-        .layout = .{ .x = .fixed, .y = .fixed, .position = .float },
-        .background = .{ .colour = .{ .r = 99, .g = 150, .b = 50, .a = 255 } },
-        .style = .background,
-        .type = .{ .rectangle = .{} },
-    }, display);
-
-    self.buttons = try self.toolbar.add(.{
-        .name = "buttons",
-        .rect = .{ .x = 0, .y = 0, .width = 300, .height = 100 },
-        .minimum = .{ .width = 300, .height = 100 },
-        .layout = .{ .x = .fixed, .y = .fixed, .position = .float },
-        .child_align = .{ .x = .centre, .y = .end },
-        .type = .{ .panel = .{ .direction = .left_to_right, .spacing = 5 } },
-    }, display);
-
-    self.search_button = try self.buttons.add(.{
-        .name = "search.tool",
-        .rect = .{ .x = 150, .y = 40, .width = 120, .height = 120 },
-        .minimum = .{ .width = 120, .height = 120 },
-        .pad = .{ .left = ICON_PAD, .right = ICON_PAD, .top = ICON_PAD, .bottom = ICON_PAD },
-        .layout = .{ .x = .fixed, .y = .fixed },
-        .type = .{ .button = .{
-            .icon = .{
-                .default_name = "icon-list-search",
-                .hover_name = "icon-list-search",
-                .pressed_name = "icon-list-search",
-                .size = .{ .width = 80, .height = 80 },
-            },
-            .on_pressed = .{
-                .func = @ptrCast(&SearchScreen.show),
-                .ptr = &self.app.search_screen,
-            },
-        } },
-    }, display);
-
-    self.parsing_button = try self.buttons.add(.{
-        .name = "parsing.tool",
-        .rect = .{ .x = 250, .y = 40, .width = 120, .height = 120 },
-        .pad = .{ .left = ICON_PAD, .right = ICON_PAD, .top = ICON_PAD, .bottom = ICON_PAD },
-        .layout = .{ .x = .fixed, .y = .fixed },
-        .type = .{ .button = .{
-            .icon = .{
-                .default_name = "icon-parsing-check",
-                .hover_name = "icon-parsing-check",
-                .pressed_name = "icon-parsing-check",
-                .size = .{ .width = 80, .height = 80 },
-            },
-            .on_pressed = .{ .func = @ptrCast(&ParsingMenuScreen.show), .ptr = &self.app.parsing_menu },
-        } },
-    }, display);
-
-    self.preferences_button = try self.buttons.add(.{
-        .name = "preferences.tool",
-        .rect = .{ .x = 390, .y = 40, .width = 120, .height = 120 },
-        .pad = .{ .left = ICON_PAD, .right = ICON_PAD, .top = ICON_PAD, .bottom = ICON_PAD },
-        .layout = .{ .x = .fixed, .y = .fixed },
-        .type = .{ .button = .{
-            .icon = .{
-                .default_name = "icon settings",
-                .hover_name = "icon settings",
-                .pressed_name = "icon settings",
-                .size = .{ .width = 80, .height = 80 },
-            },
-            .on_pressed = .{ .func = @ptrCast(&PreferencesScreen.show), .ptr = &self.app.preferences },
-        } },
-    }, display);
 }
 
 pub fn deinit(self: *MenuUI) void {
     self.* = undefined;
 }
 
+pub fn showSearchScreen(
+    self: *MenuUI,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+) error{OutOfMemory}!void {
+    info("Picked Search Screen", .{});
+    try self.app.search_screen.show(display, entity, event);
+}
+
+pub fn showParsingScreen(
+    self: *MenuUI,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+) error{OutOfMemory}!void {
+    info("Picked Parsing Screen", .{});
+    try self.app.parsing_menu.show(display, entity, event);
+}
+
+pub fn showPreferencesScreen(
+    self: *MenuUI,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+) error{OutOfMemory}!void {
+    info("Picked Preferences Screen", .{});
+    try self.app.preferences.show(display, entity, event);
+}
+
 /// Custom code to handle positioning of the progress bar while the
 /// user is participating in a quiz.
-pub fn resizeProgressBar(self: *MenuUI, display: *Display, _: *Entity) bool {
-    var updated = false;
+pub fn positionMenus(self: *MenuUI, display: *Display, entity: *Entity) bool {
+    info("positioning menus",.{});
+    self.positionToolbar(display, entity);
+    self.positionProgressBar(display, entity);
+    return false;
+}
 
-    if (self.progress_bar.visible != .visible) return false;
+pub fn displayMenus(self: *MenuUI, display: *Display, entity: *Entity) Allocator.Error!void {
+    info("menus going visible",.{});
+    _ = self.positionMenus(display, entity);
+}
 
+pub fn positionProgressBar(self: *MenuUI, display: *Display, _: *Entity) void {
+    if (self.progress_bar.visible != .visible) return;
     const progress_centre = display.root.rect.width / 2 - self.progress_bar.rect.width / 2;
-    if (self.progress_bar.rect.x != progress_centre) {
-        self.progress_bar.rect.x = progress_centre;
-        updated = false;
-    }
-    if (self.progress_bar.rect.y != display.safe_area.top) {
-        self.progress_bar.rect.y = display.safe_area.top;
-        updated = true;
-    }
-    return updated;
+    self.progress_bar.rect.x = progress_centre;
+    self.progress_bar.rect.y = display.safe_area.top;
 }
 
-fn under_menu_spacing(_: *Display, _: *Entity) f32 {
-    const menu = menubar_height();
-    const total = menu;
-    //const total = menu + (display.text_height * engine.TextSize.normal.height() * display.scale);
-    err("menu = {d} total = {d}", .{ menu, total });
-    return total;
+pub fn positionToolbar(self: *MenuUI, display: *Display, _: *Entity) void {
+    const toolbar_x = (display.root.rect.width / 2) -
+        (self.toolbar.rect.width / 2) +
+        display.safe_area.left;
+    const toolbar_y = display.root.rect.height -
+        display.root.pad.bottom -
+        self.toolbar.rect.height;
+
+    self.toolbar.rect.x = toolbar_x;
+    self.toolbar.rect.y = toolbar_y;
 }
 
-pub fn update_bottom_spacing(_: *MenuUI, display: *Display, bottom: *Entity) bool {
-    var updated = false;
-    const bottom_height = under_menu_spacing(display, bottom);
-    err("bottom_height = {d} safe_area.bottom = {d}", .{ bottom_height, display.safe_area.bottom });
-    if (bottom.minimum.height != bottom_height) {
-        updated = true;
-        bottom.rect.height = bottom_height;
-        bottom.minimum.height = bottom_height;
-        bottom.maximum.height = bottom_height;
-    }
-    return updated;
-}
-
-/// menubar_height provides a standard way for screens to find
-/// where the menubar starts
-pub inline fn menubar_height() f32 {
-    const icon_size = engine.TextSize.heading.size();
-    const button_height = icon_size + (ICON_PAD * 2);
-    return button_height + (ICON_PAD / 2);
-}
-
-pub fn resizeToolbar(self: *MenuUI, display: *Display, _: *Entity) bool {
-    var updated = false;
-
-    const menu_height = menubar_height() + display.safe_area.bottom;
-
-    if (self.toolbar.rect.height != menu_height) {
-        self.toolbar.rect.height = menu_height;
-        self.toolbar.minimum.height = menu_height;
-        self.toolbar.maximum.height = menu_height;
-        self.bg.rect.height = menu_height;
-        self.bg.minimum.height = menu_height;
-        self.bg.maximum.height = menu_height;
-        self.buttons.rect.height = menu_height;
-        self.buttons.minimum.height = menu_height;
-        self.buttons.minimum.height = menu_height;
-
-        const icon_size = engine.TextSize.heading.size();
-        const button_size = icon_size + (ICON_PAD * 2);
-
-        self.search_button.type.button.icon.size.width = icon_size;
-        self.search_button.type.button.icon.size.height = icon_size;
-        self.search_button.rect.width = button_size;
-        self.search_button.minimum.width = button_size;
-        self.search_button.maximum.width = button_size;
-        self.search_button.rect.height = button_size;
-        self.search_button.minimum.height = button_size;
-        self.search_button.maximum.height = button_size;
-
-        self.parsing_button.type.button.icon.size.width = icon_size;
-        self.parsing_button.type.button.icon.size.height = icon_size;
-        self.parsing_button.rect.width = button_size;
-        self.parsing_button.rect.height = button_size;
-        self.parsing_button.minimum.width = button_size;
-        self.parsing_button.maximum.width = button_size;
-        self.parsing_button.minimum.height = button_size;
-        self.parsing_button.maximum.height = button_size;
-
-        self.preferences_button.type.button.icon.size.width = icon_size;
-        self.preferences_button.type.button.icon.size.height = icon_size;
-        self.preferences_button.rect.width = button_size;
-        self.preferences_button.minimum.width = button_size;
-        self.preferences_button.maximum.width = button_size;
-        self.preferences_button.rect.height = button_size;
-        self.preferences_button.minimum.height = button_size;
-        self.preferences_button.maximum.height = button_size;
-        updated = true;
-    }
-
-    // Determine menu position relative to bottom of the screen
-    if (self.toolbar.rect.width != display.root.rect.width) {
-        self.toolbar.rect.width = display.root.rect.width;
-        self.toolbar.rect.x = 0;
-        self.buttons.rect.width = display.root.rect.width;
-        self.bg.rect.width = display.root.rect.width;
-        self.bg.rect.x = 0;
-        updated = true;
-    }
-    const y_pos = display.root.rect.height - menu_height;
-    if (self.toolbar.rect.y != y_pos) {
-        self.toolbar.rect.y = y_pos;
-        self.buttons.rect.y = y_pos;
-        self.bg.rect.y = y_pos;
-        updated = true;
-    }
-    //_ = show_metrics(display, e);
-    return updated;
-}
-
-pub fn show_metrics(_: *Display, e: *Entity) bool {
+pub fn showMetrics(_: *Display, e: *Entity) bool {
     info("{s} {s} size: {d}x{d} pos {d}x{d}", .{
         e.name,
         @tagName(e.type),
@@ -254,8 +150,8 @@ pub fn show_metrics(_: *Display, e: *Entity) bool {
     return false;
 }
 
-const builtin = @import("builtin");
 const std = @import("std");
+const Allocator = std.mem.Allocator;
 
 const engine = @import("engine");
 const Display = engine.Display;

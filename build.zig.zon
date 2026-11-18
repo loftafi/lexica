@@ -2,7 +2,7 @@
     .name = .lexica,
     .version = "10.0.2",
     .fingerprint = 0x2ce87c922558d28,
-    .minimum_zig_version = "0.17.0-dev.1426+58a94eaae",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .zeit = .{
             .url = "git+https://github.com/rockorager/zeit#ed64c36035fe44d6372c20cbcd447b0090687167",

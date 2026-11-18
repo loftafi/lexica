@@ -51,7 +51,7 @@ pub fn init(self: *SearchScreen, app: *App) !void {
         .visible = .hidden,
         .type = .{ .panel = .{
             .direction = .top_to_bottom,
-            .spacing = 17,
+            .spacing = 8,
             .choosable = .choosable,
         } },
     });
@@ -80,9 +80,13 @@ pub fn init(self: *SearchScreen, app: *App) !void {
 
     self.scroller = try self.panel.add(.{
         .name = "scroll.panel",
-        .layout = .{ .x = .grows },
+        .layout = .{
+            .x = .grows,
+            .y = .grows,
+            .weight = 250,
+        },
         .child_align = .{ .x = .centre },
-        .minimum = .{ .width = 300, .height = 300 },
+        .minimum = .{ .width = 300, .height = 200 },
         .type = .{
             .panel = .{
                 .scrollable = .{
@@ -93,7 +97,12 @@ pub fn init(self: *SearchScreen, app: *App) !void {
                 .spacing = 10,
             },
         },
-        .on_resized = .{ .func = @ptrCast(&resizeScroller), .ptr = self },
+    }, app.display);
+
+    _ = try self.panel.add(.{
+        .layout = .{ .x = .fixed, .y = .fixed },
+        .rect = .{ .width = 52, .height = 52 },
+        .type = .{ .panel = .{} },
     }, app.display);
 
     // Keep a global array of these for easy access to their position in the element tree.
@@ -246,30 +255,6 @@ pub fn show_search_history(self: *SearchScreen, display: *Display) error{OutOfMe
             self.search_result_form[i] = null;
         }
     }
-}
-
-pub fn resizeScroller(
-    _: *SearchScreen,
-    display: *Display,
-    scroll: *Entity,
-) bool {
-    var updated = false;
-    const menu_area = MenuUI.menubar_height();
-    debug("handle resize. menu_height={d} root.height={d} scroller.top={d}, safe.top={d}, safe.bottom={d}", .{
-        menu_area,
-        display.root.rect.height,
-        scroll.rect.y,
-        display.safe_area.top,
-        display.safe_area.bottom,
-    });
-    const want_scroller_height = display.root.rect.height - scroll.rect.y - menu_area - display.safe_area.bottom - display.safe_area.top;
-    if (scroll.rect.height != want_scroller_height) {
-        scroll.rect.height = want_scroller_height;
-        scroll.minimum.height = scroll.rect.height;
-        scroll.maximum.height = scroll.rect.height;
-        updated = true;
-    }
-    return updated;
 }
 
 inline fn updateSearchResult(

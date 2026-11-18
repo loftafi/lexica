@@ -7,7 +7,7 @@ scroller: *Entity = undefined,
 app: *App = undefined,
 
 pub fn show(
-    self: *PrivacyScreen,
+    _: *PrivacyScreen,
     display: *Display,
     _: *Entity,
     event: *Event,
@@ -16,7 +16,6 @@ pub fn show(
     if (display.root.getChildByName("menu")) |child| {
         child.visible = .hidden;
     }
-    _ = self.resizeScroller(display, self.scroller);
 }
 
 pub fn init(self: *PrivacyScreen, context: *App) !void {
@@ -30,7 +29,7 @@ pub fn init(self: *PrivacyScreen, context: *App) !void {
         \\  layout grows grows
         \\  align centre start
         \\  minimum 100 100
-        \\  pad left=1em right=1em pad top=0.5em
+        \\  pad left=1em right=1em bottom=0 top=0.5em
         \\{
         \\  button name "heading_icon" icon_default "icon shield" never_focus
         \\    layout grows shrinks
@@ -41,7 +40,7 @@ pub fn init(self: *PrivacyScreen, context: *App) !void {
         \\    style tinted accessibility_focus
         \\    layout grows shrinks align centre centre
         \\    text_size heading
-        \\    pad top=0.25em bottom=1em
+        \\    pad top=0.25em bottom=0em
         \\}
     , PrivacyScreen, self);
 
@@ -52,7 +51,7 @@ pub fn init(self: *PrivacyScreen, context: *App) !void {
 
     self.scroller = try self.panel.add(.{
         .name = "scroll.panel",
-        .layout = .{ .x = .grows, .y = .shrinks },
+        .layout = .{ .x = .grows, .y = .grows, .weight = 100 },
         .child_align = .{ .x = .centre, .y = .start },
         .minimum = .{ .height = 600 },
         .type = .{
@@ -65,7 +64,6 @@ pub fn init(self: *PrivacyScreen, context: *App) !void {
                 .spacing = 2,
             },
         },
-        .on_resized = .{ .func = @ptrCast(&resizeScroller), .ptr = self },
     }, display);
 
     try display.add_paragraph(self.scroller, .normal, "p1", "By using this app, you consent to this privacy policy and the terms of service.");
@@ -92,30 +90,6 @@ pub fn tapBack(
     try display.choosePanel(self.app.preferences.panel.name, event);
 }
 
-pub fn resizeScroller(
-    _: *PrivacyScreen,
-    display: *Display,
-    scroll: *Entity,
-) bool {
-    var updated = false;
-    const menu_area = MenuUI.menubar_height();
-    debug("handle resize. menu_height={d} root.height={d} scroller.top={d}, safe.top={d}, safe.bottom={d}", .{
-        menu_area,
-        display.root.rect.height,
-        scroll.rect.y,
-        display.safe_area.top,
-        display.safe_area.bottom,
-    });
-    const want_scroller_height = display.root.rect.height - scroll.rect.y - menu_area - display.safe_area.bottom - display.safe_area.top;
-    if (scroll.rect.height != want_scroller_height) {
-        scroll.rect.height = want_scroller_height;
-        scroll.minimum.height = scroll.rect.height;
-        scroll.maximum.height = scroll.rect.height;
-        updated = true;
-    }
-    return updated;
-}
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -125,8 +99,4 @@ const Entity = engine.Entity;
 const Event = engine.Event;
 const debug = engine.log.debug;
 
-const praxis = @import("praxis");
-
-const ac = @import("App.zig");
-const App = ac.App;
-const MenuUI = @import("MenuUI.zig");
+const App = @import("App.zig").App;

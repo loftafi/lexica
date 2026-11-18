@@ -371,7 +371,7 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
         \\  layout grows shrinks
         \\  pad top=0.5em bottom=0.5em
         \\panel:scroller name "scroll.panel"
-        \\  layout grows shrinks
+        \\  layout grows grows weight 10
         \\  align centre centre
         \\  minimum height=600 spacing=10
         \\  vertical scroll vertical
@@ -379,7 +379,7 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
         \\  label:help_line name "parsing.setup.heading"
         \\    layout grows shrinks align centre start
         \\    text "Choose which forms to study."
-        \\  expander name "top.expander" weight 0.7
+        \\  expander name "top.expander" weight 7
         \\    minimum height=5
         \\}
     , ParsingSetupScreen, self, display);
@@ -508,8 +508,8 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
         _ = try self.scroller.add(.{
             .name = "middle.expander",
             .minimum = .{ .width = 100, .height = 10 },
-            .layout = .{ .x = .shrinks, .y = .shrinks },
-            .type = .{ .expander = .{ .weight = 0.4 } },
+            .layout = .{ .x = .grows, .y = .grows, .weight = 4 },
+            .type = .{ .expander = .{} },
         }, display);
 
         try self.scroller.appendMultiple(
@@ -691,8 +691,8 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
     _ = try self.scroller.add(.{
         .name = "bottom.expander",
         .minimum = .{ .width = 100, .height = 5 },
-        .layout = .{ .x = .shrinks, .y = .shrinks },
-        .type = .{ .expander = .{ .weight = 0.7 } },
+        .layout = .{ .x = .grows, .y = .grows, .weight = 7 },
+        .type = .{ .expander = .{} },
     }, display);
 }
 
@@ -794,13 +794,6 @@ pub fn resizePanel(
         self.delete_button.minimum.width = height;
         self.delete_button.rect.height = height;
         self.delete_button.minimum.height = height;
-        updated = true;
-    }
-
-    if (self.scroller.rect.height != display.root.rect.height - 160) {
-        self.scroller.rect.height = display.root.rect.height - 160;
-        self.scroller.minimum.height = self.scroller.rect.height;
-        self.scroller.maximum.height = self.scroller.rect.height;
         updated = true;
     }
 

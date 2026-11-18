@@ -22,9 +22,8 @@ pub fn show(
     if (display.currentPanel()) |current| if (current == self.panel) return;
     try display.choosePanel(self.panel.name, event);
     display.need_relayout = true;
-    if (display.root.getChildByName("menu")) |child| {
-        child.visible = .visible;
-    }
+
+    try self.app.menu_ui.panel.setVisibility(display, .visible);
 
     display.relayout();
     self.updateRing();
