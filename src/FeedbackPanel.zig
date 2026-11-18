@@ -75,7 +75,7 @@ pub fn init(
             .right = feedback_panel_pad,
         },
         .visible = .hidden,
-        .type = .{ .panel = .{ .spacing = feedback_panel_pad, .direction = .left_to_right } },
+        .type = .{ .panel = .{ .spacing = feedback_panel_pad, .direction = .horizontal } },
         .on_resized = .{ .func = @ptrCast(&resizeFeedbackBar), .ptr = self },
     }, display);
     self.icon = try self.panel.add(.{
@@ -95,7 +95,7 @@ pub fn init(
         .child_align = .{ .x = .centre, .y = .centre },
         .minimum = .{ .height = feedback_panel_height - feedback_panel_pad * 2, .width = min_width - feedback_button_width },
         .maximum = .{ .height = feedback_panel_height - feedback_panel_pad * 2, .width = max_width - feedback_button_width },
-        .type = .{ .panel = .{ .spacing = feedback_panel_pad, .direction = .top_to_bottom } },
+        .type = .{ .panel = .{ .spacing = feedback_panel_pad, .direction = .vertical } },
     }, display);
     self.heading = try self.rows.add(.{
         .name = "heading",
@@ -127,7 +127,7 @@ pub fn init(
         .layout = .{ .y = .fixed, .x = .fixed },
         .rect = .{ .height = feedback_panel_height - feedback_panel_pad * 2, .width = feedback_icon_size },
         .child_align = .{ .x = .centre, .y = .centre },
-        .type = .{ .panel = .{ .spacing = 4, .direction = .top_to_bottom } },
+        .type = .{ .panel = .{ .spacing = 4, .direction = .vertical } },
     }, display);
 
     self.flag = try button_tray.add(.{

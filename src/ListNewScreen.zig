@@ -35,7 +35,7 @@ pub fn init(
         .minimum = .{ .height = ac.APP_MINIMUM_HEIGHT },
         .maximum = .{ .width = ac.APP_MAXIMUM_WIDTH },
         .type = .{ .panel = .{
-            .direction = .top_to_bottom,
+            .direction = .vertical,
             .spacing = 17,
             .choosable = .choosable,
         } },
@@ -86,7 +86,7 @@ pub fn init(
         .child_align = .{ .x = .centre, .y = .start },
         .pad = .{ .left = 15, .right = 15, .top = 4, .bottom = 4 },
         .minimum = .{ .width = 100, .height = 10 },
-        .type = .{ .panel = .{ .direction = .left_to_right, .spacing = 11 } },
+        .type = .{ .panel = .{ .direction = .horizontal, .spacing = 11 } },
     }, display);
 
     self.new_button = try button_bar.add(.{

@@ -38,7 +38,7 @@ pub fn init(self: *ByzScreen, app: *App) !void {
         .visible = .hidden,
         .type = .{ .panel = .{
             .spacing = 10,
-            .direction = .top_to_bottom,
+            .direction = .vertical,
             .choosable = .choosable,
         } },
     });
@@ -73,7 +73,7 @@ pub fn init(self: *ByzScreen, app: *App) !void {
                     .scroll = .{ .x = false, .y = true },
                     .size = .{ .width = 600, .height = 600 },
                 },
-                .direction = .top_to_bottom,
+                .direction = .vertical,
                 .spacing = 2,
             },
         },

@@ -50,7 +50,7 @@ pub fn init(self: *SearchScreen, app: *App) !void {
         .maximum = .{ .width = 450 },
         .visible = .hidden,
         .type = .{ .panel = .{
-            .direction = .top_to_bottom,
+            .direction = .vertical,
             .spacing = 8,
             .choosable = .choosable,
         } },
@@ -93,7 +93,7 @@ pub fn init(self: *SearchScreen, app: *App) !void {
                     .scroll = .{ .x = false, .y = true },
                     .size = .{ .width = 600, .height = 600 },
                 },
-                .direction = .top_to_bottom,
+                .direction = .vertical,
                 .spacing = 10,
             },
         },
@@ -348,7 +348,7 @@ pub fn initSearchResultPanel(
         .pad = .{ .left = 7 },
         .layout = .{ .x = .grows, .y = .shrinks },
         .type = .{ .panel = .{
-            .direction = .top_to_bottom,
+            .direction = .vertical,
             .on_pressed = .{ .func = @ptrCast(&tapSearchResult), .ptr = self },
         } },
     }, display);
@@ -361,7 +361,7 @@ pub fn initSearchResultPanel(
         .layout = .{ .x = .grows, .y = .shrinks },
         .child_align = .{ .x = .start, .y = .start },
         .type = .{ .panel = .{
-            .direction = .left_to_right,
+            .direction = .horizontal,
             .spacing = 10,
         } },
     }, display);

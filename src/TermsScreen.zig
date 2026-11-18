@@ -60,7 +60,7 @@ pub fn init(self: *TermsScreen, app: *App) !void {
                     .scroll = .{ .x = false, .y = true },
                     .size = .{ .width = 600, .height = 600 },
                 },
-                .direction = .top_to_bottom,
+                .direction = .vertical,
                 .spacing = 2,
             },
         },

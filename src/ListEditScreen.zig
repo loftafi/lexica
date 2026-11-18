@@ -85,7 +85,7 @@ pub fn init(
         .maximum = .{ .width = ac.APP_MAXIMUM_WIDTH },
         .visible = .hidden,
         .type = .{ .panel = .{
-            .direction = .top_to_bottom,
+            .direction = .vertical,
             .spacing = 3,
             .choosable = .choosable,
         } },
@@ -116,7 +116,7 @@ pub fn init(
         .pad = .{ .left = 10, .right = 10 },
         .minimum = .{ .width = 250, .height = 15 },
         .maximum = .{ .width = 500 },
-        .type = .{ .panel = .{ .direction = .left_to_right, .spacing = 3 } },
+        .type = .{ .panel = .{ .direction = .horizontal, .spacing = 3 } },
     }, display);
 
     self.text_input = try input_line.add(.{
@@ -152,7 +152,7 @@ pub fn init(
                     .scroll = .{ .x = false, .y = true },
                     .size = .{ .width = 300, .height = 300 },
                 },
-                .direction = .top_to_bottom,
+                .direction = .vertical,
                 .spacing = 10,
             },
         },
@@ -527,7 +527,7 @@ pub fn initSearchResultRow(
         .layout = .{ .x = .grows, .y = .shrinks },
         .type = .{
             .panel = .{
-                .direction = .left_to_right,
+                .direction = .horizontal,
                 .spacing = 5,
             },
         },
@@ -595,7 +595,7 @@ pub fn initListEntryPanel(self: *ListEditScreen, display: *Display, parent: *Ent
         .child_align = .{ .x = .start, .y = .start },
         .type = .{
             .panel = .{
-                .direction = .left_to_right,
+                .direction = .horizontal,
                 .spacing = 5,
             },
         },

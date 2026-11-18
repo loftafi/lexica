@@ -134,8 +134,12 @@ pub fn init(self: *PreferencesScreen, app: *App) !void {
         .name = "middle.expander",
         .rect = .{ .width = 50, .height = 2 },
         .minimum = .{ .width = 50, .height = 2 },
-        .layout = .{ .x = .shrinks, .y = .shrinks },
-        .type = .{ .expander = .{ .weight = 1 } },
+        .layout = .{
+            .x = .shrinks,
+            .y = .shrinks,
+            .weight = 1,
+        },
+        .type = .{ .expander = .{} },
     }, display);
 
     try self.initThemeButton(display, self.panel);
@@ -144,8 +148,12 @@ pub fn init(self: *PreferencesScreen, app: *App) !void {
         .name = "bottom.expander",
         .rect = .{ .width = 50, .height = 2 },
         .minimum = .{ .width = 50, .height = 2 },
-        .layout = .{ .x = .shrinks, .y = .shrinks },
-        .type = .{ .expander = .{ .weight = 1 } },
+        .layout = .{
+            .x = .shrinks,
+            .y = .shrinks,
+            .weight = 1,
+        },
+        .type = .{ .expander = .{ } },
     }, display);
 
     const links = try self.panel.add(.{
@@ -154,7 +162,7 @@ pub fn init(self: *PreferencesScreen, app: *App) !void {
         .pad = .{ .top = 5 },
         .layout = .{ .x = .grows, .y = .shrinks },
         .child_align = .{ .x = .centre },
-        .type = .{ .panel = .{ .direction = .left_to_right_wrap, .spacing = 0 } },
+        .type = .{ .panel = .{ .direction = .horizontal_wrap, .spacing = 0 } },
     }, display);
 
     _ = try links.add(.{
@@ -238,7 +246,7 @@ fn initThemeButton(
         .minimum = .{ .width = 250, .height = 10 },
         .maximum = .{ .width = 500 },
         .type = .{ .panel = .{
-            .direction = .top_to_bottom,
+            .direction = .vertical,
         } },
     }, display);
 
@@ -261,7 +269,7 @@ fn initThemeButton(
         .minimum = .{ .width = 250, .height = 10 },
         .maximum = .{ .width = 500 },
         .type = .{ .panel = .{
-            .direction = .left_to_right,
+            .direction = .horizontal,
             .spacing = 20,
         } },
     }, display);
@@ -423,7 +431,7 @@ pub fn initPickerTable(
         .pad = .{ .left = 14, .right = 14, .top = 10, .bottom = 10 },
         .minimum = .{ .width = 80, .height = 80 },
         .type = .{ .panel = .{
-            .direction = .top_to_bottom,
+            .direction = .vertical,
         } },
     }, display);
 
@@ -435,7 +443,7 @@ pub fn initPickerTable(
             .child_align = .{ .x = .start, .y = .start },
             .minimum = .{ .width = 40, .height = 5 },
             .type = .{ .panel = .{
-                .direction = .left_to_right,
+                .direction = .horizontal,
                 .spacing = 7,
             } },
         }, display);

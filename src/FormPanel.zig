@@ -19,7 +19,7 @@ pub fn init(
         .pad = .{ .left = 10, .right = 10, .top = 10, .bottom = 10 },
         .minimum = .{ .width = 145, .height = 90 },
         .type = .{ .panel = .{
-            .direction = .top_to_bottom,
+            .direction = .vertical,
         } },
     }, display);
 
@@ -80,7 +80,7 @@ pub fn init(
             .minimum = .{ .width = 40, .height = 5 },
             .pad = .{ .left = 4, .right = 4 },
             .type = .{ .panel = .{
-                .direction = .left_to_right,
+                .direction = .horizontal,
                 .spacing = 7,
             } },
         }, display);

@@ -397,7 +397,7 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
             .pad = .{ .top = 15, .bottom = 15, .left = 15, .right = 15 },
             .minimum = .{ .height = 30 },
             .maximum = .{ .width = 1000 },
-            .type = .{ .panel = .{ .spacing = 10, .direction = .top_to_bottom } },
+            .type = .{ .panel = .{ .spacing = 10, .direction = .vertical } },
         }, display);
 
         self.checkboxes.nominative_accusative = try self.noun_panel.add(.{
@@ -458,7 +458,7 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
             .pad = .{ .top = 15, .bottom = 15, .left = 15, .right = 15 },
             .minimum = .{ .height = 30 },
             .maximum = .{ .width = 1000 },
-            .type = .{ .panel = .{ .spacing = 10, .direction = .top_to_bottom } },
+            .type = .{ .panel = .{ .spacing = 10, .direction = .vertical } },
         }, display);
 
         try self.verb_panel.appendMultiple(
@@ -550,7 +550,7 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
             .minimum = .{ .height = 20 },
             .maximum = .{ .width = 1000 },
             .type = .{ .panel = .{
-                .direction = .left_to_right,
+                .direction = .horizontal,
             } },
         }, display);
 
@@ -568,7 +568,7 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
             .maximum = .{ .width = 1000 },
             .style = .faded,
             .type = .{ .panel = .{
-                .direction = .left_to_right,
+                .direction = .horizontal,
                 .spacing = 6,
             } },
         }, display);

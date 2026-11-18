@@ -117,7 +117,7 @@ pub fn init(
         .pad = .{ .left = 30, .right = 30, .top = 8, .bottom = 8 },
         .minimum = .{ .width = 200, .height = 20 },
         .type = .{ .panel = .{
-            .direction = .left_to_right,
+            .direction = .horizontal,
             .spacing = 22,
         } },
     }, display);
@@ -205,7 +205,7 @@ fn initButtonBar(
         .pad = .{ .top = 2, .bottom = 2 },
         .minimum = .{ .width = 200, .height = 20 },
         .type = .{ .panel = .{
-            .direction = .left_to_right,
+            .direction = .horizontal,
             .spacing = 12,
         } },
     }, display);

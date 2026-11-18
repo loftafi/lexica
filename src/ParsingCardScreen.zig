@@ -141,7 +141,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .pad = .{ .top = button_pad / 2, .bottom = button_pad / 2 },
             .minimum = .{ .width = 300, .height = 30 },
             .type = .{ .panel = .{
-                .direction = .top_to_bottom,
+                .direction = .vertical,
             } },
         }, display);
 
@@ -150,7 +150,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .layout = .{ .x = .grows },
             .child_align = .{ .x = .centre },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .left_to_right } },
+            .type = .{ .panel = .{ .direction = .horizontal } },
         }, display);
 
         const tense_form_row2 = try pickers.tense_form.add(.{
@@ -158,7 +158,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .layout = .{ .x = .grows },
             .child_align = .{ .x = .centre },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .left_to_right } },
+            .type = .{ .panel = .{ .direction = .horizontal } },
         }, display);
 
         try self.initParsingButton(
@@ -222,7 +222,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .child_align = .{ .x = .centre },
             .pad = .{ .top = button_pad / 2, .bottom = button_pad / 2 },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .left_to_right } },
+            .type = .{ .panel = .{ .direction = .horizontal } },
         }, display);
 
         try self.initParsingButton(
@@ -262,7 +262,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .child_align = .{ .x = .centre, .y = .start },
             .pad = .{ .top = button_pad / 2, .bottom = button_pad / 2 },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .top_to_bottom } },
+            .type = .{ .panel = .{ .direction = .vertical } },
         }, display);
 
         const mood_row1 = try pickers.mood.add(.{
@@ -270,7 +270,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .layout = .{ .x = .grows },
             .child_align = .{ .x = .centre, .y = .start },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .left_to_right } },
+            .type = .{ .panel = .{ .direction = .horizontal } },
         }, display);
 
         const mood_row2 = try pickers.mood.add(.{
@@ -278,7 +278,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .layout = .{ .x = .grows },
             .child_align = .{ .x = .centre, .y = .start },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .left_to_right } },
+            .type = .{ .panel = .{ .direction = .horizontal } },
         }, display);
 
         try self.initParsingButton(
@@ -335,7 +335,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .pad = .{ .top = button_pad / 2, .bottom = button_pad / 2 },
             .minimum = .{ .width = 300, .height = 30 },
             .type = .{ .panel = .{
-                .direction = .left_to_right,
+                .direction = .horizontal,
             } },
         }, display);
 
@@ -377,7 +377,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .child_align = .{ .x = .centre },
             .pad = .{ .top = button_pad / 2, .bottom = button_pad / 2 },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .left_to_right } },
+            .type = .{ .panel = .{ .direction = .horizontal } },
         }, display);
 
         try self.initParsingButton(
@@ -429,7 +429,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .child_align = .{ .x = .centre, .y = .start },
             .pad = .{ .top = button_pad / 2, .bottom = button_pad / 2 },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .left_to_right } },
+            .type = .{ .panel = .{ .direction = .horizontal } },
         }, display);
 
         try self.initParsingButton(
@@ -461,7 +461,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
             .child_align = .{ .x = .centre },
             .pad = .{ .top = button_pad / 2, .bottom = button_pad / 2 },
             .minimum = .{ .width = 300, .height = 30 },
-            .type = .{ .panel = .{ .direction = .left_to_right } },
+            .type = .{ .panel = .{ .direction = .horizontal } },
         }, display);
 
         try self.initParsingButton(

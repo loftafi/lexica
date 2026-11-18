@@ -43,7 +43,7 @@ pub fn init(
         .minimum = .{ .width = App.APP_MINIMUM_WIDTH, .height = App.APP_MINIMUM_HEIGHT },
         .maximum = .{ .width = App.APP_MAXIMUM_WIDTH },
         .type = .{ .panel = .{
-            .direction = .top_to_bottom,
+            .direction = .vertical,
             .spacing = 35,
             .choosable = .choosable,
         } },
@@ -85,7 +85,7 @@ pub fn init(
         .pad = .{ .left = 15, .right = 15, .top = 4, .bottom = 4 },
         .minimum = .{ .width = 100, .height = 10 },
         .type = .{ .panel = .{
-            .direction = .left_to_right,
+            .direction = .horizontal,
             .spacing = 11,
         } },
     }, display);
