@@ -9,6 +9,9 @@ panel: *Entity = undefined,
 scroller: *Entity = undefined,
 text_input: *Entity = undefined,
 
+reader_name: [500]u8 = undefined,
+reader_button: *Entity = undefined,
+
 seen_result: AutoHashMap(u24, *Form) = undefined,
 search_results: [MAX_SEARCH_RESULTS]*Entity = undefined,
 search_result_form: [MAX_SEARCH_RESULTS]?*praxis.Form = @splat(null),
@@ -41,74 +44,41 @@ pub fn init(self: *SearchScreen, app: *App) !void {
     }
     self.string_buffer_index = 0;
 
-    self.panel = try app.display.addPanel(.{
-        .name = "search.screen",
-        .layout = .{ .x = .grows, .y = .grows },
-        .child_align = .{ .x = .centre, .y = .start },
-        .pad = .{ .left = App.APP_PAD, .right = App.APP_PAD },
-        .minimum = .{ .width = 300, .height = 300 },
-        .maximum = .{ .width = 450 },
-        .visible = .hidden,
-        .type = .{ .panel = .{
-            .direction = .vertical,
-            .spacing = 8,
-            .choosable = .choosable,
-        } },
-    });
+    _ = try app.display.appendPanel(
+        \\panel:panel name "search.screen" hidden vertical choosable
+        \\  layout grows grows align centre start
+        \\  pad left=1em right=1em top=0.8em
+        \\  minimum width=300 height=300
+        \\  maximum width=450
+        \\  spacing 12
+        \\{
+        \\  text_input name "search_query"
+        \\    image_corner_radius=14 corner_radius=0.5em
+        \\    layout grows shrinks
+        \\    minimum height=1em
+        \\    background_image "white rounded rect"
+        \\    placeholder_text "αγαπη, agape, love"
+        \\    icon_default "icon search"
+        \\    pad 0.5em 0.5em 0.5em 0.5em
+        \\    max_length 30
+        \\    on_change searchQueryChanged
+        \\    on_submit searchQueryChanged
+        \\  panel:scroller name "scroll.panel" vertical spacing 10
+        \\    layout grows grows weight 250
+        \\    align centre start
+        \\    minimum width=300 height=300
+        \\    scroll vertical
+        \\  panel layout fixed fixed
+        \\    rect width=52 height=52
+        \\}
+    , SearchScreen, self);
 
-    _ = try app.display.add_spacer(self.panel, 1);
-
-    self.text_input = try self.panel.add(.{
-        .name = "search_query",
-        .background = .{
-            .image_name = "white rounded rect",
-            .corner_radius = 20,
-            .image_corner_radius = 14,
-        },
-        .rect = .{ .width = 500, .height = 20 },
-        .layout = .{ .x = .grows },
-        .minimum = .{ .height = 20 },
-        .pad = .{ .left = 10, .right = 10, .top = 10, .bottom = 10 },
-        .type = .{ .text_input = .{
-            .max_length = @min(30, praxis.max_word_size),
-            .on_change = .{ .func = @ptrCast(&search_query_changed), .ptr = self },
-            .on_submit = .{ .func = @ptrCast(&search_query_changed), .ptr = self },
-            .placeholder_text = "αγαπη, agape, love",
-            .icon_texture_name = "icon search",
-        } },
-    }, app.display);
-
-    self.scroller = try self.panel.add(.{
-        .name = "scroll.panel",
-        .layout = .{
-            .x = .grows,
-            .y = .grows,
-            .weight = 250,
-        },
-        .child_align = .{ .x = .centre },
-        .minimum = .{ .width = 300, .height = 200 },
-        .type = .{
-            .panel = .{
-                .scrollable = .{
-                    .scroll = .{ .x = false, .y = true },
-                    .size = .{ .width = 600, .height = 600 },
-                },
-                .direction = .vertical,
-                .spacing = 10,
-            },
-        },
-    }, app.display);
-
-    _ = try self.panel.add(.{
-        .layout = .{ .x = .fixed, .y = .fixed },
-        .rect = .{ .width = 52, .height = 52 },
-        .type = .{ .panel = .{} },
-    }, app.display);
+    self.reader_button = try self.initResourceButtonPanel(app.display, self.scroller);
 
     // Keep a global array of these for easy access to their position in the element tree.
     var x: usize = 0;
     for (0..MAX_SEARCH_RESULTS) |i| {
-        const element = try self.initSearchResultPanel(app.display, self.scroller, 100);
+        const element = try self.initSearchResultPanel(app.display, self.scroller);
         self.search_results[i] = element;
         self.search_result_form[i] = null;
         if (i < app.view_history.items.len) {
@@ -116,6 +86,91 @@ pub fn init(self: *SearchScreen, app: *App) !void {
             try self.updateSearchResult(self.search_result_form[i].?, &x, &self.seen_result, "");
         }
     }
+}
+
+pub fn initResourceButtonPanel(
+    self: *SearchScreen,
+    display: *Display,
+    parent: *Entity,
+) engine.Error!*Entity {
+    return parent.append(
+        \\panel name "resource.result" horizontal hidden
+        \\  aria_label "Resource Button Row"
+        \\  pad left=0.5em right=0.5em top=0.5em bottom=0.5em
+        \\  layout grows shrinks
+        \\  on_pressed tapSearchResult
+        \\  image_corner_radius=14 corner_radius=0.75em
+        \\  background_image "white rounded rect"
+        \\{
+        \\  sprite layout fixed fixed rect width=1em height=1em
+        \\    background_image "icon book" fit
+        \\    style tinted
+        \\  panel layout grows shrinks weight 10 horizontal minimum height=1em {
+        \\    label name "resource_heading" accessibility_focus style normal
+        \\      minimum width=30 height=10
+        \\      text_size normal pad left=0.25em
+        \\      text "Matthew 3:5"
+        \\  }
+        \\  label name "resource_code" accessibility_focus style tinted
+        \\    minimum width=30 layout shrinks shrinks
+        \\    text "GNT"
+        \\}
+    , SearchScreen, self, display);
+}
+
+fn showReaderButton(
+    self: *SearchScreen,
+    display: *Display,
+    name: []const u8,
+    code: []const u8,
+) Allocator.Error!void {
+    try self.reader_button.setVisibility(display, .visible);
+    if (self.reader_button.getChild(1)) |p| {
+        if (p.getChildByName("resource_heading")) |name_label| {
+            try name_label.setText(display, name);
+        }
+    }
+    if (self.reader_button.getChildByName("resource_code")) |code_label| {
+        try code_label.setText(display, code);
+    }
+}
+
+fn hideReaderButton(
+    self: *SearchScreen,
+    display: *Display,
+) Allocator.Error!void {
+    try self.reader_button.setVisibility(display, .hidden);
+}
+
+pub fn initSearchResultPanel(
+    self: *SearchScreen,
+    display: *Display,
+    parent: *Entity,
+) engine.Error!*Entity {
+    return parent.append(
+        \\panel name "search.result" vertical hidden
+        \\  aria_label "Search Result Row"
+        \\  pad left=7
+        \\  layout grows shrinks
+        \\  on_pressed tapSearchResult
+        \\{
+        \\  panel name "top_row" never_focus horizontal spacing 10
+        \\    minimum height=10 pad top=2
+        \\    layout grows shrinks
+        \\    align start start
+        \\{
+        \\  label name "word" accessibility_focus style tinted
+        \\    minimum width=30 height=10 layout shrinks shrinks
+        \\    text_size subheading
+        \\    pad left=3 right=3
+        \\  label name "transliteration" accessibility_focus style tinted
+        \\    minimum width=30 layout shrinks shrinks
+        \\    pad left=3 top=4
+        \\}
+        \\  label name "glosses" accessibility_focus layout grows shrinks
+        \\    pad left=4 bottom=1 minimum width=300 height=10
+        \\}
+    , SearchScreen, self, display);
 }
 
 pub fn deinit(self: *SearchScreen, _: Allocator) void {
@@ -167,8 +222,9 @@ pub fn tapSearchResult(
     return;
 }
 
-/// When the search query text input box changes, update the search results entities.
-pub fn search_query_changed(
+/// When the search query text input box
+/// changes, update the search results entities.
+pub fn searchQueryChanged(
     self: *SearchScreen,
     display: *Display,
     element: *Entity,
@@ -178,51 +234,66 @@ pub fn search_query_changed(
 
     trace("search query text_input changed: {s}", .{query});
 
+    // Reader module search
+    try self.hideReaderButton(display);
+    if (query.len > 0) {
+        if (praxis.Reference.parse(query)) |reference| {
+            if (reference.chapter != 0) {
+                const n = std.fmt.bufPrint(&self.reader_name, "{t} {d}", .{ reference.book, reference.chapter }) catch "";
+                if (n.len > 0)
+                    try self.showReaderButton(display, n, "GNT");
+            }
+        } else |_| {}
+    }
+
+    // Dictoinary module search
     var i: usize = 0;
     self.seen_result.clearRetainingCapacity();
 
-    var item = self.app.dictionary.by_form.lookup(query) catch null;
+    const keyword = extractKeyword(query);
+
+    var item = self.app.dictionary.by_form.lookup(keyword) catch null;
     if (item) |result| {
         var iter = result.iterator();
         while (iter.next()) |*word| {
             if (i >= MAX_SEARCH_RESULTS) {
                 break;
             }
-            const selected = selectPrimaryForm(word.*, query);
-            try self.updateSearchResult(selected, &i, &self.seen_result, query);
+            const selected = selectPrimaryForm(word.*, keyword);
+            try self.updateSearchResult(selected, &i, &self.seen_result, keyword);
         }
     }
 
-    item = self.app.dictionary.by_gloss.lookup(query) catch null;
+    item = self.app.dictionary.by_gloss.lookup(keyword) catch null;
     if (item) |result| {
         var iter = result.iterator();
         while (iter.next()) |*word| {
             if (i >= MAX_SEARCH_RESULTS) {
                 break;
             }
-            const selected = selectPrimaryForm(word.*, query);
-            try self.updateSearchResult(selected, &i, &self.seen_result, query);
+            const selected = selectPrimaryForm(word.*, keyword);
+            try self.updateSearchResult(selected, &i, &self.seen_result, keyword);
         }
     }
 
-    item = self.app.dictionary.by_transliteration.lookup(query) catch null;
+    item = self.app.dictionary.by_transliteration.lookup(keyword) catch null;
     if (item) |result| {
         var iter = result.iterator();
         while (iter.next()) |*word| {
             if (i >= MAX_SEARCH_RESULTS) {
                 break;
             }
-            const selected = selectPrimaryForm(word.*, query);
-            try self.updateSearchResult(selected, &i, &self.seen_result, query);
+            const selected = selectPrimaryForm(word.*, keyword);
+            try self.updateSearchResult(selected, &i, &self.seen_result, keyword);
         }
     }
 
-    trace("search for '{s}' found {d} result(s)", .{ query, i });
+    trace("search for '{s}' found {d} result(s)", .{ keyword, i });
 
-    if (i == 0 and query.len == 0) {
+    if (i == 0 and keyword.len == 0) {
         for (self.app.view_history.items) |form| {
             self.search_result_form[i] = form;
-            try self.updateSearchResult(form, &i, &self.seen_result, query);
+            try self.updateSearchResult(form, &i, &self.seen_result, keyword);
         }
     }
 
@@ -240,7 +311,30 @@ pub fn search_query_changed(
     display.need_relayout = true;
 }
 
-pub fn show_search_history(self: *SearchScreen, display: *Display) error{OutOfMemory}!void {
+fn extractKeyword(text: []const u8) []const u8 {
+    var i: usize = 0;
+    while (i < text.len) : (i += 1) {
+        const c = text[i];
+        if (c < 'A' or (c > 'Z' and c < 'a')) continue;
+        break;
+    }
+    if (i == text.len) return "";
+    const start = i;
+    while (i < text.len) : (i += 1) {
+        const c = text[i];
+        if (c < 'A' or (c > 'Z' and c < 'a')) break;
+    }
+    return text[start..i];
+}
+
+test extractKeyword {
+    try std.testing.expectEqualStrings("abc", extractKeyword("'abc' def"));
+    try std.testing.expectEqualStrings("abc", extractKeyword("abc, def"));
+    try std.testing.expectEqualStrings("abc", extractKeyword("--  `abc`, def"));
+}
+
+/// Initial setup with recently viewed word history.
+pub fn setup(self: *SearchScreen, display: *Display) error{OutOfMemory}!void {
     var x: usize = 0;
     for (0..MAX_SEARCH_RESULTS) |i| {
         if (i < self.app.view_history.items.len) {
@@ -257,6 +351,7 @@ pub fn show_search_history(self: *SearchScreen, display: *Display) error{OutOfMe
     }
 }
 
+/// Update the contents of a search result row.
 inline fn updateSearchResult(
     self: *SearchScreen,
     form: *praxis.Form,
@@ -335,72 +430,6 @@ pub fn selectPrimaryForm(word: *praxis.Form, query: []const u8) *Form {
     return word;
 }
 
-pub fn initSearchResultPanel(
-    self: *SearchScreen,
-    display: *Display,
-    parent: *Entity,
-    y_offset: f32,
-) !*Entity {
-    var result = try parent.add(.{
-        .name = "search.result",
-        .aria_label = "Search Result Row",
-        .visible = .hidden,
-        .pad = .{ .left = 7 },
-        .layout = .{ .x = .grows, .y = .shrinks },
-        .type = .{ .panel = .{
-            .direction = .vertical,
-            .on_pressed = .{ .func = @ptrCast(&tapSearchResult), .ptr = self },
-        } },
-    }, display);
-
-    var top_row = try result.add(.{
-        .name = "search.result.top.row",
-        .focus = .never_focus,
-        .minimum = .{ .height = 10 },
-        .pad = .{ .top = 10, .bottom = 0 },
-        .layout = .{ .x = .grows, .y = .shrinks },
-        .child_align = .{ .x = .start, .y = .start },
-        .type = .{ .panel = .{
-            .direction = .horizontal,
-            .spacing = 10,
-        } },
-    }, display);
-
-    _ = try top_row.add(.{
-        .name = "word",
-        .focus = .accessibility_focus,
-        .minimum = .{ .width = 30, .height = 10 },
-        .layout = .{ .x = .shrinks, .y = .shrinks },
-        .style = .tinted,
-        .type = .{ .label = .{
-            .text_size = .subheading,
-        } },
-        .pad = .{ .left = 3, .right = 3, .top = 0, .bottom = 0 },
-    }, display);
-
-    _ = try top_row.add(.{
-        .name = "transliteration",
-        .focus = .accessibility_focus,
-        .minimum = .{ .width = 30 },
-        .layout = .{ .x = .shrinks, .y = .shrinks },
-        .style = .tinted,
-        .type = .{ .label = .{} },
-        .pad = .{ .left = 3, .right = 0, .top = 4, .bottom = 0 },
-    }, display);
-
-    _ = try result.add(.{
-        .name = "glosses.row",
-        .focus = .accessibility_focus,
-        .rect = .{ .x = 0, .y = y_offset + 25, .width = 300, .height = 20 },
-        .minimum = .{ .width = 300, .height = 10 },
-        .layout = .{ .x = .grows, .y = .shrinks },
-        .type = .{ .label = .{} },
-        .pad = .{ .left = 4, .right = 0, .top = 0, .bottom = 1 },
-    }, display);
-
-    return result;
-}
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const AutoHashMap = std.AutoHashMap;
@@ -411,6 +440,7 @@ const Entity = engine.Entity;
 const Event = engine.Event;
 const debug = engine.log.debug;
 const trace = engine.log.trace;
+const info = engine.log.info;
 const warn = engine.log.warn;
 const err = engine.log.err;
 

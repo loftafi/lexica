@@ -244,17 +244,15 @@ pub fn enableScreens(self: *App) !void {
         err("Error reading view history file. {any}", .{e});
         return;
     };
+
     debug("loaded view history.", .{});
-    try self.search_screen.show_search_history(self.display);
+    try self.search_screen.setup(self.display);
 
     debug("Loading word lists", .{});
     self.lists.load(self.display.allocator, &self.display.config) catch |e| {
         err("Error reading word lists. {any}", .{e});
         return;
     };
-
-    debug("Loaded word lists.", .{});
-    try self.search_screen.show_search_history(self.display);
 
     debug("Adding keybindings.", .{});
     try self.display.setKeybinding(.space, .{ .func = @ptrCast(&SearchScreen.show), .ptr = &self.search_screen });
