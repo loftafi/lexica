@@ -430,6 +430,10 @@ fn keypressEscape(
             try self.search_screen.show(display, screen, event);
             return;
         }
+        if (std.mem.eql(u8, screen.name, self.bible_reader_screen.panel.name)) {
+            try self.search_screen.show(display, screen, event);
+            return;
+        }
         if (std.mem.eql(u8, screen.name, self.preferences.panel.name)) {
             try self.search_screen.show(display, screen, event);
             return;

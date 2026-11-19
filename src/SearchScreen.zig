@@ -11,14 +11,14 @@ text_input: *Entity = undefined,
 
 reader_name: [500]u8 = undefined,
 reader_button: *Entity = undefined,
+reader_reference: praxis.Reference = .unknown,
 
 seen_result: AutoHashMap(u24, *Form) = undefined,
 search_results: [MAX_SEARCH_RESULTS]*Entity = undefined,
 search_result_form: [MAX_SEARCH_RESULTS]?*praxis.Form = @splat(null),
 search_transliterations: [MAX_SEARCH_RESULTS][praxis.max_word_size * 2]u8 = undefined,
 
-string_buffers: [MAX_SEARCH_RESULTS * 2]std.Io.Writer.Allocating = undefined,
-string_buffer_index: usize = 0,
+strings: engine.StringBucket,
 
 pub fn show(
     self: *SearchScreen,
@@ -35,14 +35,11 @@ pub fn show(
 
 pub fn init(self: *SearchScreen, app: *App) !void {
     self.app = app;
+    self.strings = .init(app.allocator);
 
     try app.display.requireResourceRecord("dict", .bin);
 
     self.seen_result = AutoHashMap(u24, *Form).init(app.display.allocator);
-    for (0..self.string_buffers.len) |i| {
-        self.string_buffers[i] = .init(app.display.allocator);
-    }
-    self.string_buffer_index = 0;
 
     _ = try app.display.appendPanel(
         \\panel:panel name "search.screen" hidden vertical choosable
@@ -95,18 +92,18 @@ pub fn initResourceButtonPanel(
 ) engine.Error!*Entity {
     return parent.append(
         \\panel name "resource.result" horizontal hidden
-        \\  aria_label "Resource Button Row"
+        \\  aria_label "Resource Button Row" can_focus
         \\  pad left=0.5em right=0.5em top=0.5em bottom=0.5em
         \\  layout grows shrinks
-        \\  on_pressed tapSearchResult
+        \\  on_pressed tapResourceResult
         \\  image_corner_radius=14 corner_radius=0.75em
         \\  background_image "white rounded rect"
         \\{
         \\  sprite layout fixed fixed rect width=1em height=1em
-        \\    background_image "icon book" fit
+        \\    background_image "icon book" fit never_focus
         \\    style tinted
         \\  panel layout grows shrinks weight 10 horizontal minimum height=1em {
-        \\    label name "resource_heading" accessibility_focus style normal
+        \\    label name "resource_heading" style normal never_focus
         \\      minimum width=30 height=10
         \\      text_size normal pad left=0.25em
         \\      text "Matthew 3:5"
@@ -133,6 +130,7 @@ fn showReaderButton(
     if (self.reader_button.getChildByName("resource_code")) |code_label| {
         try code_label.setText(display, code);
     }
+    self.reader_button.aria_label = self.strings.addFmt("View '{s}' in '{s}'", .{name, code}) catch "View Details";
 }
 
 fn hideReaderButton(
@@ -149,7 +147,7 @@ pub fn initSearchResultPanel(
 ) engine.Error!*Entity {
     return parent.append(
         \\panel name "search.result" vertical hidden
-        \\  aria_label "Search Result Row"
+        \\  aria_label "Search Result Row" can_focus
         \\  pad left=7
         \\  layout grows shrinks
         \\  on_pressed tapSearchResult
@@ -175,9 +173,7 @@ pub fn initSearchResultPanel(
 
 pub fn deinit(self: *SearchScreen, _: Allocator) void {
     self.seen_result.deinit();
-    for (0..self.string_buffers.len) |i| {
-        self.string_buffers[i].deinit();
-    }
+    self.strings.deinit();
 }
 
 pub fn remove_form_from_view_history(self: *SearchScreen, form: *praxis.Form) void {
@@ -222,26 +218,44 @@ pub fn tapSearchResult(
     return;
 }
 
+pub fn tapResourceResult(
+    self: *SearchScreen,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+) error{OutOfMemory}!void {
+    try self.app.bible_reader_screen.show(display, entity, event);
+    return;
+}
+
 /// When the search query text input box
 /// changes, update the search results entities.
 pub fn searchQueryChanged(
     self: *SearchScreen,
     display: *Display,
-    element: *Entity,
+    entity: *Entity,
     _: *const Event,
 ) error{OutOfMemory}!void {
-    const query = element.type.text_input.text.items;
+    const query = entity.type.text_input.text.items;
 
     trace("search query text_input changed: {s}", .{query});
+
+    self.strings.deinit();
+    self.strings = .init(self.app.allocator);
 
     // Reader module search
     try self.hideReaderButton(display);
     if (query.len > 0) {
         if (praxis.Reference.parse(query)) |reference| {
             if (reference.chapter != 0) {
-                const n = std.fmt.bufPrint(&self.reader_name, "{t} {d}", .{ reference.book, reference.chapter }) catch "";
-                if (n.len > 0)
+                const n = std.fmt.bufPrint(&self.reader_name, "{s} {d}", .{
+                    reference.book.info().english,
+                    reference.chapter,
+                }) catch "";
+                if (n.len > 0) {
                     try self.showReaderButton(display, n, "GNT");
+                    self.reader_reference = reference;
+                }
             }
         } else |_| {}
     }
@@ -368,28 +382,27 @@ inline fn updateSearchResult(
         }
         try seen.put(lexeme.uid, form);
     }
-    self.string_buffers[self.string_buffer_index].clearRetainingCapacity();
+
+    var buffer: [500]u8 = undefined;
+    var glosses = std.Io.Writer.fixed(&buffer);
     if (form.glossesByLang(Lang.english)) |value| {
-        value.string(&self.string_buffers[self.string_buffer_index].writer) catch return;
+        value.string(&glosses) catch return;
     } else {
         return;
     }
 
-    const transliterated = praxis.transliterateSyllables(form.word, true, "·", self.search_transliterations[i.*][0 .. praxis.max_word_size * 2]) catch "";
+    var transliteration: [praxis.max_word_size * 2]u8 = undefined;
+    const transliterated = praxis.transliterateSyllables(form.word, true, "·", &transliteration) catch "";
 
-    search_result.aria_label = self.app.bucket.addFmt("View '{s}' details", .{form.word}) catch "View Details";
+    search_result.aria_label = self.strings.addFmt("View '{s}' details", .{form.word}) catch "View Details";
 
     const top = search_result.type.panel.children.items[0];
     const bottom = search_result.type.panel.children.items[1];
     try top.type.panel.children.items[0].setText(display, form.word);
-    try top.type.panel.children.items[1].setText(display, transliterated);
-    try bottom.setText(display, self.string_buffers[self.string_buffer_index].written());
+    try top.type.panel.children.items[1].setText(display, try self.strings.add(transliterated));
+    try bottom.setText(display, try self.strings.add(glosses.buffered()));
     search_result.visible = .visible;
     self.search_result_form[i.*] = form;
-    self.string_buffer_index += 1;
-    if (self.string_buffer_index >= self.string_buffers.len) {
-        self.string_buffer_index = 0;
-    }
     i.* += 1;
 }
 

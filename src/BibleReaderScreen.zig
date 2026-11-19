@@ -12,10 +12,11 @@ pub fn show(
     _: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
+    info("choosing {s} screen: {t} ", .{self.panel.name, self.panel.visible});
     if (display.currentPanel()) |current| if (current == self.panel) return;
     try display.choosePanel(self.panel.name, event);
     if (display.root.getChildByName("menu")) |child| {
-        child.visible = .visible;
+        child.visible = .hidden;
     }
 }
 
@@ -30,16 +31,10 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
     try app.display.requireResourceRecord("dict", .bin);
 
     _ = try app.display.appendPanel(
-        \\panel:panel name "bible.screen" not_choosable
+        \\panel:panel name "bible.screen" choosable
         \\  hidden vertical
         \\  layout grows grows align centre centre
         \\{
-        \\  button name "back"
-        \\    layout shrinks shrinks
-        \\    pad 0.5em 0.5em 1em 1em
-        \\    icon_default "icon-back"
-        \\    icon_size width=1.5em height=1.5em
-        \\    on_pressed tapBack
         \\  label:title text "label"
         \\    layout grows shrinks align centre centre
         \\    pad left=2em right=2em
@@ -49,6 +44,19 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\    pad left=1em right=1em minimum height=7em spacing 0.5em
         \\}
     , BibleReaderScreen, self);
+
+    _ = try self.panel.append(
+        \\button name "back" can_focus
+        \\    rect x=0 y=0 width=55 height=55
+        \\    layout fixed fixed float
+        \\    pad left=10 right=10 top=10 bottom=10
+        \\    icon_size width=35 height=35
+        \\    icon_default "icon-back"
+        \\    icon_pressed "icon-back"
+        \\    icon_hover "icon-back"
+        \\    on_pressed tapBack
+        , BibleReaderScreen, self, app.display);
+
 }
 
 pub fn deinit(self: *BibleReaderScreen) void {
@@ -61,10 +69,7 @@ pub fn tapBack(
     entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
-    info("bible reader animate out", .{});
-    _ = try self.panel.setVisibility(display, .hidden);
-    _ = entity;
-    _ = event;
+    try self.app.search_screen.show(display, entity, event);
 }
 
 const std = @import("std");
