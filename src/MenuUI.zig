@@ -17,15 +17,14 @@ pub fn init(self: *MenuUI, app: *App) !void {
 
     self.panel = try display.appendPanel(
         \\panel:panel name "menu" hidden not_choosable avoid_safe_area vertical
-        \\  layout grows grows align centre centre
+        \\  layout grows grows align start start
         \\  on_visibility displayMenus
         \\  on_resized positionMenus
         \\{
         \\  panel:progress_bar hidden
-        \\    pad top=1.0em bottom=0em left=2.2em right=2.2em
-        \\    layout grows shrinks float
-        \\      minimum height=20
-        \\      maximum width=500
+        \\    pad top=1.0em bottom=0em left=2.5em right=2.5em
+        \\    layout grows shrinks align centre centre
+        \\      minimum height=1em
         \\  {
         \\
         \\    progress_bar never_focus name "progress_bar"
@@ -81,7 +80,7 @@ pub fn showSearchScreen(
     entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
-    info("Picked Search Screen", .{});
+    notice("Picked Search Screen", .{});
     try self.app.search_screen.show(display, entity, event);
 }
 
@@ -91,7 +90,7 @@ pub fn showParsingScreen(
     entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
-    info("Picked Parsing Screen", .{});
+    notice("Picked Parsing Screen", .{});
     try self.app.parsing_menu.show(display, entity, event);
 }
 
@@ -101,7 +100,7 @@ pub fn showPreferencesScreen(
     entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
-    info("Picked Preferences Screen", .{});
+    notice("Picked Preferences Screen", .{});
     try self.app.preferences.show(display, entity, event);
 }
 
@@ -116,6 +115,8 @@ pub fn positionMenus(self: *MenuUI, display: *Display, entity: *Entity) bool {
 
 pub fn displayMenus(self: *MenuUI, display: *Display, entity: *Entity) Allocator.Error!void {
     info("menus going visible",.{});
+    display.need_relayout = true;
+    try self.app.menu_ui.panel.setVisibility(display, .visible);
     _ = self.positionMenus(display, entity);
 }
 
@@ -138,18 +139,6 @@ pub fn positionToolbar(self: *MenuUI, display: *Display, _: *Entity) void {
     self.toolbar.rect.y = toolbar_y;
 }
 
-pub fn showMetrics(_: *Display, e: *Entity) bool {
-    info("{s} {s} size: {d}x{d} pos {d}x{d}", .{
-        e.name,
-        @tagName(e.type),
-        e.rect.width,
-        e.rect.height,
-        e.rect.x,
-        e.rect.y,
-    });
-    return false;
-}
-
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
@@ -159,6 +148,7 @@ const Entity = engine.Entity;
 const Event = engine.Event;
 const info = engine.log.info;
 const err = engine.log.err;
+const notice = engine.log.notice;
 
 const ac = @import("App.zig");
 const App = ac.App;

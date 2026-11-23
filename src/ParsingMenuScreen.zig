@@ -52,12 +52,12 @@ pub fn init(
         \\{
         \\  panel horizontal
         \\    layout grows shrinks align centre centre
-        \\    spacing 0.6em pad bottom=1em
+        \\    spacing 0.4em pad bottom=1em
         \\  {
         \\    button name "heading_icon" icon_default "icon-parsing-check" never_focus
         \\      rect width=1.5em height=1.5em
         \\      layout fixed fixed
-        \\      align centre centre
+        \\      align centre centre style tinted
         \\      icon_size width=1.5em height=1.5em
         \\
         \\    label name "heading_text" text "PARSING_QUIZ"
@@ -213,7 +213,7 @@ fn initButtonBar(
     for (words) |word| {
         _ = try button_bar.add(.{
             .name = word,
-            .pad = .{ .left = 15, .right = 15, .top = 12, .bottom = 12 },
+            .pad = .{ .left = 15, .right = 15, .top = 8, .bottom = 8 },
             .layout = .{ .x = .shrinks, .y = .shrinks },
             .background = .{
                 .corner_radius = 22,

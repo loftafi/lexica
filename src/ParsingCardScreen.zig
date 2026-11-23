@@ -92,12 +92,16 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
         \\  maximum width=500
         \\  pad left=0.5em right=0.5em top=2em spacing 10
         \\  on_resized resizeCard
+        \\{
+        \\    button:back_button name "back"
+        \\      layout shrinks shrinks float rect x=0 y=0
+        \\      pad 0.5em 0.5em 1em 1em
+        \\      icon_default "icon-back"
+        \\      icon_size width=1.5em height=1.5em
+        \\      on_pressed tapBack
+        \\}
     , ParsingCardScreen, self);
 
-    _ = try app.addBackButton(self.panel, .{
-        .func = @ptrCast(&tapBack),
-        .ptr = self,
-    });
 
     _ = try display.add_spacer(self.panel, 1);
 

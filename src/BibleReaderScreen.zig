@@ -4,7 +4,9 @@ pub const BibleReaderScreen = @This();
 app: *App = undefined,
 panel: *Entity = undefined,
 title: *Entity = undefined,
+subtitle: *Entity = undefined,
 scroller: *Entity = undefined,
+reference: praxis.Reference = .unknown,
 
 pub fn show(
     self: *BibleReaderScreen,
@@ -12,7 +14,7 @@ pub fn show(
     _: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
-    info("choosing {s} screen: {t} ", .{self.panel.name, self.panel.visible});
+    info("choosing {s} screen: {t} ", .{ self.panel.name, self.panel.visible });
     if (display.currentPanel()) |current| if (current == self.panel) return;
     try display.choosePanel(self.panel.name, event);
     if (display.root.getChildByName("menu")) |child| {
@@ -20,9 +22,18 @@ pub fn show(
     }
 }
 
-pub fn setup(self: *BibleReaderScreen, book: praxis.Book) Allocator.Error!void {
-    _ = self;
-    _ = book;
+pub fn setup(self: *BibleReaderScreen, reference: praxis.Reference, code:[]const u8) Allocator.Error!void {
+    self.reference = reference;
+    var reader_name:[500]u8 = undefined;
+    const n = std.fmt.bufPrint(&reader_name, "{s} {d}", .{
+        reference.book.info().english,
+        reference.chapter,
+    }) catch "";
+    try self.title.setText(self.app.display, self.app.bucket.add(n) catch "");
+    try self.subtitle.setText(self.app.display, code);
+    try self.subtitle.setText(self.app.display, code);
+    try self.scroller.setText(self.app.display, "This is a test of a line.\n\nHere is another line of text.\n");
+
 }
 
 pub fn init(self: *BibleReaderScreen, app: *App) !void {
@@ -34,14 +45,19 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\panel:panel name "bible.screen" choosable
         \\  hidden vertical
         \\  layout grows grows align centre centre
+        \\  spacing 0
         \\{
         \\  label:title text "label"
         \\    layout grows shrinks align centre centre
-        \\    pad left=2em right=2em
-        \\  panel name "spacer" rect 30 30 layout fixed fixed
-        \\  panel:scroller layout grows shrinks  scroll vertical
-        \\    vertical align start start
-        \\    pad left=1em right=1em minimum height=7em spacing 0.5em
+        \\    text_size subheading style tinted
+        \\    pad left=2em right=2em top=0.5em bottom=0.1em
+        \\  label:subtitle text "label" style tinted
+        \\    layout grows shrinks align centre centre
+        \\    pad left=2em right=2em bottom=0.7em
+        \\  text_area:scroller layout grows grows weight 10
+        \\    scroll vertical align start start
+        \\    pad left=1em right=1em minimum height=7em
+        \\    text "Thsi is a test.\n\nThis is another line."
         \\}
     , BibleReaderScreen, self);
 
@@ -55,8 +71,7 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\    icon_pressed "icon-back"
         \\    icon_hover "icon-back"
         \\    on_pressed tapBack
-        , BibleReaderScreen, self, app.display);
-
+    , BibleReaderScreen, self, app.display);
 }
 
 pub fn deinit(self: *BibleReaderScreen) void {

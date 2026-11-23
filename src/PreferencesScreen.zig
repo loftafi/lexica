@@ -10,6 +10,10 @@ uk_panel_ring: *Entity = undefined,
 us_panel: *Entity = undefined,
 us_panel_ring: *Entity = undefined,
 
+language_checkbox: *Entity = undefined,
+strongs_checkbox: *Entity = undefined,
+keyboard_checkbox: *Entity = undefined,
+
 /// Tap the heading 10 times to enable debug mode
 debug_tap_count: usize = 0,
 
@@ -42,10 +46,23 @@ pub fn init(self: *PreferencesScreen, app: *App) !void {
         \\  pad left=0.5em right=0.5em bottom=0.5em
         \\  spacing 8
         \\{
-        \\  label:preferences_heading never_focus style tinted
-        \\    layout grows shrinks align centre start
-        \\    text_size heading text "Preferences"
-        \\    on_pressed tapHeading pad top=15
+        \\  panel horizontal
+        \\    layout grows shrinks align centre centre
+        \\    spacing 0.4em pad top=0.5em bottom=0.5em
+        \\  {
+        \\    button name "heading_icon" icon_default "icon settings" never_focus
+        \\      rect width=1.5em height=1.5em
+        \\      layout fixed fixed
+        \\      align centre centre style tinted
+        \\      icon_size width=1.5em height=1.5em
+        \\
+        \\    label:preferences_heading name "heading_text" text "Preferences"
+        \\      style tinted accessibility_focus
+        \\      layout shrinks shrinks align centre centre
+        \\      on_pressed tapHeading pad top=15
+        \\      text_size heading
+        \\      pad top=0em bottom=0em
+        \\  }
         \\
         \\  label name "case_order_info"
         \\    layout grows shrinks align centre start
@@ -62,8 +79,21 @@ pub fn init(self: *PreferencesScreen, app: *App) !void {
         \\    layout grows shrinks align centre start style tinted
         \\    text_size subheading
         \\
+        \\  panel pad left=0.5em right=0.5em
+        \\    layout grows shrinks vertical spacing 8 {
+        \\    checkbox:language_checkbox text "Use Koine Greek UI" name "pick_language"
+        \\      layout grows shrinks on_change changeKoinePreference
+        \\    checkbox:strongs_checkbox text "Show Strongs Numbers" name "show_strongs"
+        \\      layout grows shrinks on_change changeStrongsPreference
+        \\    checkbox:keyboard_checkbox text "Full Keyboard Access" name "keyboard_navigation"
+        \\      layout grows shrinks on_change changeKeyboardAccess
+        \\  }
         \\}
     , PreferencesScreen, self);
+
+    self.language_checkbox.type.checkbox.checked = self.app.preference.use_koine;
+    self.strongs_checkbox.type.checkbox.checked = self.app.preference.show_strongs;
+    self.keyboard_checkbox.type.checkbox.checked = self.app.preference.accessibility;
 
     try initPickerTable(
         display,
@@ -92,45 +122,6 @@ pub fn init(self: *PreferencesScreen, app: *App) !void {
     };
 
     _ = try self.panel.add(.{
-        .name = "pick_language",
-        .layout = .{ .x = .grows },
-        .type = .{ .checkbox = .{
-            .text = "Use Koine Greek UI",
-            .checked = self.app.preference.use_koine,
-            .on_change = .{
-                .func = @ptrCast(&changeKoinePreference),
-                .ptr = self,
-            },
-        } },
-    }, display);
-
-    _ = try self.panel.add(.{
-        .name = "show_strongs",
-        .layout = .{ .x = .grows },
-        .type = .{ .checkbox = .{
-            .text = "Show Strongs Numbers",
-            .checked = self.app.preference.show_strongs,
-            .on_change = .{
-                .func = @ptrCast(&changeStrongsPreference),
-                .ptr = self,
-            },
-        } },
-    }, display);
-
-    _ = try self.panel.add(.{
-        .name = "keyboard_navigation",
-        .layout = .{ .x = .grows },
-        .type = .{ .checkbox = .{
-            .text = "Full Keyboard Access",
-            .checked = self.app.preference.accessibility,
-            .on_change = .{
-                .func = @ptrCast(&changeKeyboardAccess),
-                .ptr = self,
-            },
-        } },
-    }, display);
-
-    _ = try self.panel.add(.{
         .name = "middle.expander",
         .rect = .{ .width = 50, .height = 2 },
         .minimum = .{ .width = 50, .height = 2 },
@@ -153,7 +144,7 @@ pub fn init(self: *PreferencesScreen, app: *App) !void {
             .y = .shrinks,
             .weight = 1,
         },
-        .type = .{ .expander = .{ } },
+        .type = .{ .expander = .{} },
     }, display);
 
     const links = try self.panel.add(.{

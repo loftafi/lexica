@@ -357,13 +357,15 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
         \\panel:panel name "parsing.setup" choosable vertical avoid_safe_area
         \\  align centre start layout grows grows maximum width=450
         \\  hidden pad left=1em right=1em spacing=10 
-        \\  on_resized resizePanel
+        \\  on_resized resizePanel {
+        \\button name "back" visible
+        \\  layout shrinks shrinks float rect x=0 y=0
+        \\  pad 0.5em 0.5em 1em 1em
+        \\  icon_default "icon-back"
+        \\  icon_size width=1.5em height=1.5em
+        \\  on_pressed tapBack
+        \\}
     , ParsingSetupScreen, self);
-
-    self.back_button = try self.app.addBackButton(self.panel, .{
-        .func = @ptrCast(&tapBack),
-        .ptr = self,
-    });
 
     try self.panel.appendMultiple(
         \\label:heading name "heading" text_size heading style tinted

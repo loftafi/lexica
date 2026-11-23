@@ -179,11 +179,12 @@ pub fn initPanels(self: *App) !void {
     info("Font load time {d}ms.", .{end - start});
 
     start = std.Io.Timestamp.now(self.io, .real).toMilliseconds();
-    try self.menu_ui.init(self);
-    errdefer self.menu_ui.deinit();
 
     try self.search_screen.init(self);
     errdefer self.search_screen.deinit(self.allocator);
+
+    try self.menu_ui.init(self);
+    errdefer self.menu_ui.deinit();
 
     try self.preferences.init(self);
     errdefer self.preferences.deinit();

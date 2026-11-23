@@ -68,6 +68,7 @@ pub fn init(
         \\      label:word_glosses name "glosses"
         \\        align centre centre layout grows shrinks
         \\        text "Bread, food." pad top=0.8em bottom=0.8em
+        \\        pad left=1em right=1em
         \\      panel layout fixed fixed rect width=10 height=10
         \\    panel name "row" horizontal align centre centre
         \\      layout grows shrinks spacing 0.5em {
@@ -108,7 +109,7 @@ pub fn init(
         \\        pad left=0.6em right=0.6em top=0.6em bottom=0.6em
         \\        corner_radius 1em image_corner_radius 50
         \\        layout shrinks shrinks style faded
-        \\        text "PRACTICE" spacing 1em on_pressed tapPracticeButton
+        \\        text "PRACTICE" spacing 0.4em on_pressed tapPracticeButton
         \\        icon_default  "parsing button"
         \\        icon_hover  "parsing button"
         \\        icon_pressed "parsing button"

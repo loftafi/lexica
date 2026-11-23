@@ -23,14 +23,13 @@ strings: engine.StringBucket,
 pub fn show(
     self: *SearchScreen,
     display: *Display,
-    _: *Entity,
+    entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
+    try self.app.menu_ui.displayMenus(display, entity);
     if (display.currentPanel()) |current| if (current == self.panel) return;
     try display.choosePanel(self.panel.name, event);
-    if (display.root.getChildByName("menu")) |child| {
-        child.visible = .visible;
-    }
+
 }
 
 pub fn init(self: *SearchScreen, app: *App) !void {
@@ -66,7 +65,7 @@ pub fn init(self: *SearchScreen, app: *App) !void {
         \\    minimum width=300 height=300
         \\    scroll vertical
         \\  panel layout fixed fixed
-        \\    rect width=52 height=52
+        \\    rect width=50 height=55
         \\}
     , SearchScreen, self);
 
@@ -224,6 +223,7 @@ pub fn tapResourceResult(
     entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
+    try self.app.bible_reader_screen.setup(self.reader_reference, "GNT");
     try self.app.bible_reader_screen.show(display, entity, event);
     return;
 }
