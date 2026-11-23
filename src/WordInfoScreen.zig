@@ -48,6 +48,7 @@ pub fn init(
         \\  spacing 2 on_resized resizePanel
         \\{
         \\    panel name "header" align start start vertical layout grows shrinks
+        \\    on_visibility displayBackButton
         \\    {
         \\      button:back_button name "back"
         \\        layout shrinks shrinks
@@ -133,6 +134,11 @@ pub fn deinit(self: *WordInfoScreen) void {
     self.* = undefined;
 }
 
+pub fn displayBackButton(self: *WordInfoScreen, display: *Display, _: *Entity) Allocator.Error!void {
+    self.back_button.rect.x = display.safe_area.left;
+    self.back_button.rect.y = display.safe_area.top;
+}
+
 /// Handle a tap on the "Practice" button.
 pub fn tapBack(
     self: *WordInfoScreen,
@@ -161,8 +167,9 @@ pub fn tapPracticeButton(
 pub fn resizePanel(
     self: *WordInfoScreen,
     display: *Display,
-    _: *Entity,
+    entity: *Entity,
 ) bool {
+    self.displayBackButton(display, entity) catch {};
     var updated = false;
 
     const size = engine.TextSize.normal.size();

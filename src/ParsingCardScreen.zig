@@ -7,6 +7,7 @@ panel: *Entity = undefined,
 quiz_word: *Entity = undefined,
 help_line: *Entity = undefined,
 progress_bar: *Entity = undefined,
+back_button: *Entity = undefined,
 
 correct_panel: FeedbackPanel,
 incorrect_panel: FeedbackPanel,
@@ -92,6 +93,7 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
         \\  maximum width=500
         \\  pad left=0.5em right=0.5em top=2em spacing 10
         \\  on_resized resizeCard
+        \\  on_visibility displayBackButton
         \\{
         \\    button:back_button name "back"
         \\      layout shrinks shrinks float rect x=0 y=0
@@ -546,6 +548,11 @@ pub fn init(self: *ParsingCardScreen, app: *App) (error{
 
 pub fn deinit(self: *ParsingCardScreen) void {
     self.* = undefined;
+}
+
+pub fn displayBackButton(self: *ParsingCardScreen, display: *Display, _: *Entity) Allocator.Error!void {
+    self.back_button.rect.x = display.safe_area.left;
+    self.back_button.rect.y = display.safe_area.top;
 }
 
 fn initParsingButton(
@@ -1117,7 +1124,8 @@ var buttons = struct {
     }
 }{};
 
-pub fn resizeCard(self: *ParsingCardScreen, display: *Display, _: *Entity) bool {
+pub fn resizeCard(self: *ParsingCardScreen, display: *Display, entity: *Entity) bool {
+    self.displayBackButton(display, entity) catch {};
     if (self.app.preference.size == .large or
         self.app.preference.size == .extra_large or
         display.root.rect.height < 1200)

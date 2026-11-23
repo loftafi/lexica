@@ -357,8 +357,9 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
         \\panel:panel name "parsing.setup" choosable vertical avoid_safe_area
         \\  align centre start layout grows grows maximum width=450
         \\  hidden pad left=1em right=1em spacing=10 
+        \\  on_visibility displayBackButton
         \\  on_resized resizePanel {
-        \\button name "back" visible
+        \\button:back_button name "back" visible
         \\  layout shrinks shrinks float rect x=0 y=0
         \\  pad 0.5em 0.5em 1em 1em
         \\  icon_default "icon-back"
@@ -698,6 +699,15 @@ pub fn init(self: *ParsingSetupScreen, context: *App) !void {
     }, display);
 }
 
+pub fn displayBackButton(
+    self: *ParsingSetupScreen,
+    display: *Display,
+    _: *Entity,
+) Allocator.Error!void {
+    self.back_button.rect.x = display.safe_area.left;
+    self.back_button.rect.y = display.safe_area.top;
+}
+
 pub fn tapListDelete(
     self: *ParsingSetupScreen,
     display: *Display,
@@ -743,8 +753,9 @@ pub fn tapBack(
 pub fn resizePanel(
     self: *ParsingSetupScreen,
     display: *Display,
-    _: *Entity,
+    entity: *Entity,
 ) bool {
+    self.displayBackButton(display, entity) catch {};
     var updated = false;
 
     // Update checkbox width
