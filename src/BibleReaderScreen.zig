@@ -6,6 +6,7 @@ panel: *Entity = undefined,
 title: *Entity = undefined,
 subtitle: *Entity = undefined,
 scroller: *Entity = undefined,
+back_button: *Entity = undefined,
 reference: praxis.Reference = .unknown,
 
 pub fn show(
@@ -46,6 +47,8 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\  hidden vertical
         \\  layout grows grows align centre centre
         \\  spacing 0
+        \\  on_visibility displayBackButton
+        \\  on_resized resizePanel
         \\{
         \\  label:title text "label"
         \\    layout grows shrinks align centre centre
@@ -57,12 +60,12 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\  text_area:scroller layout grows grows weight 10
         \\    scroll vertical align start start
         \\    pad left=1em right=1em minimum height=7em
-        \\    text "Thsi is a test.\n\nThis is another line."
+        \\    text "" on_element_event wordHover
         \\}
     , BibleReaderScreen, self);
 
     _ = try self.panel.append(
-        \\button name "back" can_focus
+        \\button:back_button name "back" can_focus
         \\    rect x=0 y=0 width=55 height=55
         \\    layout fixed fixed float
         \\    pad left=10 right=10 top=10 bottom=10
@@ -78,6 +81,20 @@ pub fn deinit(self: *BibleReaderScreen) void {
     _ = self;
 }
 
+pub fn displayBackButton(self: *BibleReaderScreen, display: *Display, _: *Entity) Allocator.Error!void {
+    self.back_button.rect.x = display.safe_area.left;
+    self.back_button.rect.y = display.safe_area.top;
+}
+
+pub fn resizePanel(
+    self: *BibleReaderScreen,
+    display: *Display,
+    entity: *Entity,
+) bool {
+    self.displayBackButton(display, entity) catch {};
+    return false;
+}
+
 pub fn tapBack(
     self: *BibleReaderScreen,
     display: *Display,
@@ -85,6 +102,19 @@ pub fn tapBack(
     event: *const Event,
 ) error{OutOfMemory}!void {
     try self.app.search_screen.show(display, entity, event);
+}
+
+pub fn wordHover(
+    self: *BibleReaderScreen,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+    word: *const Entity.TextElement,
+) Allocator.Error!void {
+    _ = self;
+    _ = display;
+    _ = entity;
+    info("hover {t} {s}", .{ event.type, word.text });
 }
 
 const std = @import("std");

@@ -9,14 +9,12 @@ panel: *Entity = undefined,
 scroller: *Entity = undefined,
 text_input: *Entity = undefined,
 
-reader_name: [500]u8 = undefined,
 reader_button: *Entity = undefined,
 reader_reference: praxis.Reference = .unknown,
 
 seen_result: AutoHashMap(u24, *Form) = undefined,
 search_results: [MAX_SEARCH_RESULTS]*Entity = undefined,
 search_result_form: [MAX_SEARCH_RESULTS]?*praxis.Form = @splat(null),
-search_transliterations: [MAX_SEARCH_RESULTS][praxis.max_word_size * 2]u8 = undefined,
 
 strings: engine.StringBucket,
 
@@ -29,7 +27,6 @@ pub fn show(
     try self.app.menu_ui.displayMenus(display, entity);
     if (display.currentPanel()) |current| if (current == self.panel) return;
     try display.choosePanel(self.panel.name, event);
-
 }
 
 pub fn init(self: *SearchScreen, app: *App) !void {
@@ -59,7 +56,7 @@ pub fn init(self: *SearchScreen, app: *App) !void {
         \\    max_length 30
         \\    on_change searchQueryChanged
         \\    on_submit searchQueryChanged
-        \\  panel:scroller name "scroll.panel" vertical spacing 10
+        \\  panel:scroller name "search.results.scroller" vertical spacing 10
         \\    layout grows grows weight 250
         \\    align centre start
         \\    minimum width=300 height=300
@@ -129,7 +126,10 @@ fn showReaderButton(
     if (self.reader_button.getChildByName("resource_code")) |code_label| {
         try code_label.setText(display, code);
     }
-    self.reader_button.aria_label = self.strings.addFmt("View '{s}' in '{s}'", .{name, code}) catch "View Details";
+    self.reader_button.aria_label = self.strings.addFmt("View '{s}' in '{s}'", .{
+        name,
+        code,
+    }) catch "View Details";
 }
 
 fn hideReaderButton(
@@ -240,6 +240,15 @@ pub fn searchQueryChanged(
 
     trace("search query text_input changed: {s}", .{query});
 
+    // Clear old search results
+    for (0..MAX_SEARCH_RESULTS) |i| {
+        const top = self.search_results[i].type.panel.children.items[0];
+        try top.type.panel.children.items[0].setText(display, "");
+        try top.type.panel.children.items[1].setText(display, "");
+        try self.search_results[i].type.panel.children.items[1].setText(display, "");
+        self.search_results[i].visible = .hidden;
+        self.search_result_form[i] = null;
+    }
     self.strings.deinit();
     self.strings = .init(self.app.allocator);
 
@@ -248,7 +257,7 @@ pub fn searchQueryChanged(
     if (query.len > 0) {
         if (praxis.Reference.parse(query)) |reference| {
             if (reference.chapter != 0) {
-                const n = std.fmt.bufPrint(&self.reader_name, "{s} {d}", .{
+                const n = self.strings.addFmt("{s} {d}", .{
                     reference.book.info().english,
                     reference.chapter,
                 }) catch "";
@@ -260,7 +269,7 @@ pub fn searchQueryChanged(
         } else |_| {}
     }
 
-    // Dictoinary module search
+    // Dictionary module search
     var i: usize = 0;
     self.seen_result.clearRetainingCapacity();
 
@@ -309,15 +318,6 @@ pub fn searchQueryChanged(
             self.search_result_form[i] = form;
             try self.updateSearchResult(form, &i, &self.seen_result, keyword);
         }
-    }
-
-    while (i < MAX_SEARCH_RESULTS) : (i += 1) {
-        const top = self.search_results[i].type.panel.children.items[0];
-        try top.type.panel.children.items[0].setText(display, "");
-        try top.type.panel.children.items[1].setText(display, "");
-        try self.search_results[i].type.panel.children.items[1].setText(display, "");
-        self.search_results[i].visible = .hidden;
-        self.search_result_form[i] = null;
     }
 
     self.scroller.offset = .{ .x = 0, .y = 0 };
