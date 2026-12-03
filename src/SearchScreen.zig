@@ -90,7 +90,7 @@ pub fn initResourceButtonPanel(
         \\panel name "resource.result" horizontal hidden
         \\  aria_label "Resource Button Row" can_focus
         \\  pad left=0.5em right=0.5em top=0.5em bottom=0.5em
-        \\  layout grows shrinks
+        \\  layout grows shrinks style faded
         \\  on_pressed tapResourceResult
         \\  image_corner_radius=14 corner_radius=0.75em
         \\  background_image "white rounded rect"
@@ -102,9 +102,9 @@ pub fn initResourceButtonPanel(
         \\    label name "resource_heading" style normal never_focus
         \\      minimum width=30 height=10
         \\      text_size normal pad left=0.25em
-        \\      text "Matthew 3:5"
+        \\      text "Matthew 3:5" style faded
         \\  }
-        \\  label name "resource_code" accessibility_focus style tinted
+        \\  label name "resource_code" accessibility_focus style faded
         \\    minimum width=30 layout shrinks shrinks
         \\    text "GNT"
         \\}

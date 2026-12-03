@@ -53,7 +53,7 @@ pub fn init(
         \\panel:divider layout grows fixed rect height=8 pad top=2 left=4 right=4 {
         \\panel background_image "white rounded rect"
         \\  layout grows fixed rect height=6
-        \\  style faded image_corner_radius 12 corner_radius 3
+        \\  style normal image_corner_radius 12 corner_radius 3
         \\}
     , FormPanel, self, display);
 
@@ -61,10 +61,10 @@ pub fn init(
         if (i == 2 or i == 3 or i == 4) {
             //_ = try display.add_spacer(parsing_panel, 7);
             _ = try self.panel.append(
-                \\panel layout grows fixed rect height=8 pad top=2 left=4 right=4 {
+                \\panel layout grows fixed rect height=12 pad top=2 left=4 right=4 {
                 \\panel background_image "white rounded rect"
-                \\  layout grows fixed rect height=6
-                \\  style faded image_corner_radius 12 corner_radius 3
+                \\  layout grows fixed rect height=12
+                \\  style normal image_corner_radius 12 corner_radius 3
                 \\ }
             , FormPanel, self, display);
         }

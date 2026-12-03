@@ -114,9 +114,9 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\{
         \\  label:title text "label"
         \\    layout grows shrinks align centre centre
-        \\    text_size subheading style tinted
+        \\    text_size subheading style faded
         \\    pad left=2em right=2em top=0.5em bottom=0.1em
-        \\  label:subtitle text "label" style tinted
+        \\  label:subtitle text "label" style faded
         \\    layout grows shrinks align centre centre
         \\    pad left=2em right=2em bottom=0.7em
         \\  text_area:scroller layout grows grows weight 10
@@ -211,7 +211,7 @@ pub const Popover = struct {
                 .corner_radius = 14,
                 .image_corner_radius = 14,
             },
-            .style = .custom,
+            .style = .emphasised,
             .visible = .hidden,
             .layout = .{ .x = .shrinks, .y = .shrinks, .position = .float },
             .pad = .{ .top = hint_pad, .bottom = hint_pad, .left = hint_pad, .right = hint_pad },
@@ -219,11 +219,10 @@ pub const Popover = struct {
             .rect = .{ .width = hint_width + (hint_pad * 2), .height = 20 },
             .type = .{ .panel = .{ .spacing = 2, .direction = .vertical } },
         }, display);
-        self.panel.background.colour = .{ .r = 157, .g = 169, .b = 117, .a = 255 };
         self.heading = try self.panel.add(.{
             .name = "word",
             .colour = .{ .r = 82, .g = 83, .b = 54, .a = 255 },
-            .style = .custom,
+            .style = .emphasised,
             .minimum = .{ .width = hint_width, .height = hint_pad },
             .rect = .{ .width = hint_width, .height = hint_pad },
             .layout = .{ .x = .shrinks, .y = .shrinks },
@@ -235,8 +234,7 @@ pub const Popover = struct {
         self.content = try self.panel.add(.{
             .name = "word",
             .layout = .{ .x = .shrinks, .y = .shrinks },
-            .colour = .white,
-            .style = .custom,
+            .style = .emphasised,
             .minimum = .{ .width = hint_width, .height = hint_pad },
             .rect = .{ .width = hint_width, .height = hint_pad },
             .pad = .{ .top = 2 },

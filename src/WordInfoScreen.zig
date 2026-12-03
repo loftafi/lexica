@@ -73,28 +73,28 @@ pub fn init(
         \\      panel layout fixed fixed rect width=10 height=10
         \\    panel name "row" horizontal align centre centre
         \\      layout grows shrinks spacing 0.5em {
-        \\        label text "Part of Speech" style tinted
+        \\        label text "Part of Speech" style faded
         \\            layout fixed shrinks align end centre rect width=10em
         \\        label:word_pos text "Verb"
         \\            layout fixed shrinks align start centre rect width=10em
         \\    }
         \\    panel:row_strongs name "row" horizontal align centre centre
         \\      layout grows shrinks spacing 0.5em {
-        \\        label text "STRONGS" style tinted
+        \\        label text "STRONGS" style faded
         \\            layout fixed shrinks align end centre rect width=10em
         \\        label:word_strongs text "Verb"
         \\            layout fixed shrinks align start centre rect width=10em
         \\    }
         \\    panel:row_articles name "row" horizontal align centre centre
         \\      layout grows shrinks spacing 0.5em {
-        \\        label text "ARTICLES" style tinted
+        \\        label text "ARTICLES" style faded
         \\            layout fixed shrinks align end centre rect width=10em
         \\        label:word_articles text "--"
         \\            layout fixed shrinks align start centre rect width=10em
         \\    }
         \\    panel:row_tags name "row" horizontal align centre centre
         \\      layout grows shrinks spacing 0.5em {
-        \\        label text "Tags" style tinted
+        \\        label text "Tags" style faded
         \\            layout fixed shrinks align end centre rect width=10em
         \\        label:word_tags text "--"
         \\            layout fixed shrinks align start centre rect width=10em
