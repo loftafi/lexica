@@ -1,0 +1,6 @@
+i:448a5C
+d:202611270645
+v:true
+c:Robinson and Pierpont
+s:byzantine
+l:https://byzantinetext.com/

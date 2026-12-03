@@ -269,7 +269,7 @@ fn buildImports(
     target: *const std.Build.ResolvedTarget,
     optimize: std.builtin.OptimizeMode,
     app_info: *std.Build.Module,
-) ![7]std.Build.Module.Import {
+) ![8]std.Build.Module.Import {
     const engine = b.dependency("engine", .{ .target = target.*, .optimize = optimize });
     const engine_module = engine.module("engine");
     const resources = engine.builder.dependency("resources", .{ .target = target.*, .optimize = optimize });
@@ -278,6 +278,8 @@ fn buildImports(
     const praxis_module = praxis.module("praxis");
     const translator = engine.builder.dependency("translator", .{ .target = target.*, .optimize = optimize });
     const translator_module = translator.module("translator");
+    const modules = b.dependency("modules", .{ .target = target.*, .optimize = optimize });
+    const modules_module = modules.module("modules");
     const zeit = b.dependency("zeit", .{ .target = target.*, .optimize = optimize });
     const zeit_module = zeit.module("zeit");
 
@@ -286,22 +288,24 @@ fn buildImports(
         const objc_module = objc.module("objc");
         return .{
             .{ .name = "app_info", .module = app_info },
+            .{ .name = "engine", .module = engine_module },
+            .{ .name = "modules", .module = modules_module },
+            .{ .name = "objc", .module = objc_module },
             .{ .name = "praxis", .module = praxis_module },
             .{ .name = "resources", .module = resources_module },
-            .{ .name = "zeit", .module = zeit_module },
-            .{ .name = "engine", .module = engine_module },
-            .{ .name = "objc", .module = objc_module },
             .{ .name = "translator", .module = translator_module },
+            .{ .name = "zeit", .module = zeit_module },
         };
     } else {
         return .{
             .{ .name = "app_info", .module = app_info },
+            .{ .name = "engine", .module = engine_module },
+            .{ .name = "engine", .module = engine_module },
+            .{ .name = "modules", .module = modules_module },
             .{ .name = "praxis", .module = praxis_module },
             .{ .name = "resources", .module = resources_module },
-            .{ .name = "zeit", .module = zeit_module },
-            .{ .name = "engine", .module = engine_module },
-            .{ .name = "engine", .module = engine_module },
             .{ .name = "translator", .module = translator_module },
+            .{ .name = "zeit", .module = zeit_module },
         };
     }
 }

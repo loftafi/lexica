@@ -73,9 +73,13 @@ pub fn startup(
         }
         if (value.len > 0) {
             // A parameter without a `.bd` extension is a resource folder.
-            try bundle_info.append(arena, .{
-                .folder = try arena.dupe(u8, value),
-            });
+            if(std.Io.Dir.cwd().openDir(io, value, .{ .iterate = true })) |dir| {
+                try bundle_info.append(arena, .{
+                    .folder = dir,
+                });
+            } else |e| {
+                err("Invalid bundle folder. {t}", .{e});
+            }
         }
     }
 

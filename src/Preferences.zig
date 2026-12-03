@@ -97,29 +97,33 @@ pub fn load(
 
     var iter = std.mem.tokenizeAny(u8, data, "\n\r\t= ");
 
-    while (true) {
-        if (iter.next()) |field| {
-            if (iter.next()) |value| {
-                debug("preference {s}={s}", .{ field, value });
-                if (std.mem.eql(u8, "use_koine", field)) {
-                    self.use_koine = isTrue(field, value);
-                } else if (std.mem.eql(u8, "show_strongs", field)) {
-                    self.show_strongs = isTrue(field, value);
-                } else if (std.mem.eql(u8, "accessibility", field)) {
-                    self.accessibility = isTrue(field, value);
-                } else if (std.mem.eql(u8, "theme", field)) {
-                    self.theme = display.validate_theme(value);
-                } else if (std.mem.eql(u8, "scale", field)) {
-                    self.size = Scale.parse(value);
-                } else if (std.mem.eql(u8, "uk_order", field)) {
-                    self.uk_order = isTrue(field, value);
-                } else {
-                    warn("Unrecognised preference {s}={s}", .{ field, value });
-                }
-                continue;
-            }
+    while (iter.next()) |field| {
+        const value = iter.peek() orelse {
+            err("Preference field {q} missing value.", .{field});
+            break;
+        };
+        debug("preference {s}={s}", .{ field, value });
+        if (std.mem.eql(u8, "use_koine", field)) {
+            self.use_koine = isTrue(field, value);
+            _ = iter.next();
+        } else if (std.mem.eql(u8, "show_strongs", field)) {
+            self.show_strongs = isTrue(field, value);
+            _ = iter.next();
+        } else if (std.mem.eql(u8, "accessibility", field)) {
+            self.accessibility = isTrue(field, value);
+            _ = iter.next();
+        } else if (std.mem.eql(u8, "theme", field)) {
+            self.theme = display.validate_theme(value);
+            _ = iter.next();
+        } else if (std.mem.eql(u8, "scale", field)) {
+            self.size = Scale.parse(value);
+            _ = iter.next();
+        } else if (std.mem.eql(u8, "uk_order", field)) {
+            self.uk_order = isTrue(field, value);
+            _ = iter.next();
+        } else {
+            err("Unrecognised preference {s}={s}", .{ field, value });
         }
-        break;
     }
 
     debug("Apply preferences", .{});

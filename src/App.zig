@@ -17,6 +17,7 @@ display: *Display = undefined,
 
 dictionary: *Dictionary = undefined,
 dictionary_arena: std.heap.ArenaAllocator = undefined,
+byzantine: Module,
 
 bible_reader_screen: BibleReaderScreen = undefined,
 byz: ByzScreen = undefined,
@@ -102,8 +103,8 @@ pub fn create(
     self.display.setEventHook(self, @ptrCast(&eventHook));
     self.data_loaded_event = self.display.registerEventHook();
 
-    var a = io.async(loadDictionary, .{ self, gpa, io });
-    defer _ = a.cancel(io);
+    var a = io.async(loadModules, .{ self, gpa, io });
+    errdefer _ = a.cancel(io);
 
     try self.initPanels();
 
@@ -171,10 +172,10 @@ pub fn initPanels(self: *App) !void {
     // Load fonts after screen initialisation so that the
     // screen pixel density can be accounted for.
     var start = std.Io.Timestamp.now(self.io, .real).toMilliseconds();
-    _ = try self.display.setDefaultFont("NotoSans-Regular", .unknown, .{});
-    _ = try self.display.setDefaultFont("NotoSans-Regular", .english, .{});
-    _ = try self.display.setDefaultFont("NotoSansKR-VF", .korean, .{});
-    _ = try self.display.setDefaultFont("NotoSans-Regular", .greek, .{});
+    try self.display.setDefaultFont("NotoSans-Regular", .unknown, .{});
+    try self.display.setDefaultFont("NotoSans-Regular", .english, .{});
+    try self.display.setDefaultFont("NotoSansKR-VF", .korean, .{});
+    try self.display.setDefaultFont("GentiumAlt", .greek, .{});
     var end = std.Io.Timestamp.now(self.io, .real).toMilliseconds();
     info("Font load time {d}ms.", .{end - start});
 
@@ -509,41 +510,78 @@ pub fn resizeBackButton(
 
 /// Moves dictionary loading to a background thread to speed
 /// up app opening time.
-pub fn loadDictionary(
+pub fn loadModules(
     app: *App,
     gpa: Allocator,
     io: std.Io,
 ) bool {
     const dict_name = "dict";
+    const byzantine_name = "byzantine";
 
-    info("Load Dictionary task initiated", .{});
+    info("Load Modules task initiated", .{});
 
+    //
+    // Read dictionary module
+    //
     debug("Lookup dictionary data file", .{});
     // Load dictionary from resource bundle
     const resource = app.display.resources.lookupNewest(dict_name, .bin) catch |e| {
-        err("Error reading 'dict.bin' from resource bundle: {t}", .{e});
+        err("Error reading '{s}' from resource bundle: {t}", .{ dict_name, e });
         return false;
     } orelse {
         err("No '{s}' bin file in resource bundle.", .{dict_name});
         return false;
     };
 
-    const data = loadResourceSdl(gpa, io, &app.display.resources, resource) catch |e| {
+    const dict_data = loadResourceSdl(gpa, io, &app.display.resources, resource) catch |e| {
         err("Error while reading dictionary data file. {t}", .{e});
         return false;
     };
-    defer gpa.free(data);
-    info("Dictionary: Beginning load. '{s}' data.len={d}", .{ dict_name, data.len });
+    defer gpa.free(dict_data);
+    debug("Dictionary: Beginning load. '{s}' data.len={d}", .{ dict_name, dict_data.len });
 
-    const start = std.Io.Timestamp.now(io, .real).toMilliseconds();
-    app.dictionary.loadBinaryData(data) catch |e| {
-        err("Dictionary: Error reading data: {t}", .{e});
+    var start = std.Io.Timestamp.now(io, .real).toMilliseconds();
+    app.dictionary.loadBinaryData(dict_data) catch |e| {
+        err("Module: Error reading data: {s} {t}", .{ dict_name, e });
         return false;
     };
-    const end = std.Io.Timestamp.now(io, .real).toMilliseconds();
-    info("Dictionary: loaded in {d}ms.", .{end - start});
+    var end = std.Io.Timestamp.now(io, .real).toMilliseconds();
+    info("Module: {s} loaded in {d}ms.", .{ dict_name, end - start });
+
+    //
+    // Read byzantine module
+    //
+    debug("Lookup byzantine data file", .{});
+    // Load byzantine text from resource bundle
+    const byzantine = app.display.resources.lookupNewest(byzantine_name, .bin) catch |e| {
+        err("Error reading '{s}' from resource bundle: {t}", .{ byzantine_name, e });
+        return false;
+    } orelse {
+        err("No '{s}' bin file in resource bundle.", .{byzantine_name});
+        return false;
+    };
+
+    const byzantine_data = loadResourceSdl(gpa, io, &app.display.resources, byzantine) catch |e| {
+        err("Error while reading dictionary data file. {t}", .{e});
+        return false;
+    };
+    defer gpa.free(byzantine_data);
+    debug("Module: Beginning load. '{s}' data.len={d}", .{
+        byzantine_name,
+        byzantine_data.len,
+    });
+
+    start = std.Io.Timestamp.now(io, .real).toMilliseconds();
+    var reader = std.Io.Reader.fixed(byzantine_data);
+    app.byzantine = Module.readBinary(gpa, &reader) catch |e| {
+        err("Module: Error reading '{s}' data: {t}", .{byzantine_name, e});
+        return false;
+    };
+    end = std.Io.Timestamp.now(io, .real).toMilliseconds();
+    info("Module: loaded {s} in {d}ms.", .{ byzantine_name, end - start });
+
     if (!app.display.triggerEventHook(app.data_loaded_event))
-        err("Dictionary load event callback failed.", .{});
+        err("Module load event callback failed.", .{});
     return true;
 }
 
@@ -581,6 +619,9 @@ const trace = engine.log.trace;
 const Scale = engine.Scale;
 const loadResourceSdl = engine.loadResourceSdl;
 const sdl3 = engine.sdl;
+
+const modules = @import("modules");
+const Module = modules.Module;
 
 const Lists = @import("Lists.zig");
 const WordSet = Lists.WordSet;

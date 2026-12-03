@@ -13,8 +13,12 @@
             .hash = "zig_objc-0.0.0-Ir_Sp_4tAQDXtPi51nW_jD9LOEzBvU9lofwO9Pzi6IB4",
         },
         .engine = .{
-            .url = "git+https://github.com/loftafi/engine?ref=0.62.3#e1cc5f990654b2bd12a641e9989350850dcf6fd9",
-            .hash = "engine-0.62.3-1VilCi9qRgi1lWl42ToQB2G6uFPwr05ltsqZWoTy1YyG",
+            .url = "git+https://github.com/loftafi/engine?ref=0.66.1#a9d052151a09f264d6dd1a5be28587b0563eb591",
+            .hash = "engine-0.66.1-1VilCoevRgjBwwIYNVlegxiANPbV8lpeevLNGQJtHHSZ",
+        },
+        .modules = .{
+            .url = "git+https://github.com/loftafi/modules?ref=0.4.4#261a6ff71b0b30f17763cd2464b840d42854340f",
+            .hash = "modules-0.4.4-V0hsh9H19ABN_I2aaenvgYwAS2GlnmVTwq4gW111c_Xy",
         },
     },
 

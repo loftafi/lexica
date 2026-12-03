@@ -1,0 +1,8 @@
+i:EBGR
+d:202612010137
+v:true
+c:opensil
+s:EB Garamond
+s:EB_Garamond
+s:EBGaramond
+s:EBGaramond-Regular
