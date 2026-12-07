@@ -265,13 +265,17 @@ pub fn searchQueryChanged(
     if (query.len > 0) {
         if (praxis.Reference.parse(query)) |reference| {
             if (reference.chapter != 0) {
-                const n = self.strings.addFmt("{s} {d}", .{
-                    reference.book.info().english,
-                    reference.chapter,
-                }) catch "";
-                if (n.len > 0) {
-                    try self.showReaderButtonRow(display, n, "GNT");
-                    self.reader_reference = reference;
+                if (self.app.byzantine.exists(reference)) {
+                    const n = self.strings.addFmt("{s} {d}", .{
+                        reference.book.info().english,
+                        reference.chapter,
+                    }) catch "";
+                    if (n.len > 0) {
+                        try self.showReaderButtonRow(display, n, "GNT");
+                        self.reader_reference = reference;
+                    }
+                } else {
+                    debug("Not a valid bible reference: {f}", .{ reference.formatLang(.english)});
                 }
             }
         } else |_| {}
