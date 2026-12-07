@@ -5,12 +5,11 @@ app: *App = undefined,
 panel: *Entity = undefined,
 title: *Entity = undefined,
 subtitle: *Entity = undefined,
-scroller: *Entity = undefined,
 back_button: *Entity = undefined,
-reference: praxis.Reference = .unknown,
-module: ?*Module = undefined,
-passage: ?[]const u8 = null,
-words: praxis.Pool(modules.Module.Word, 5000),
+
+view: View = undefined,
+view2: View = undefined,
+divider: *Entity = undefined,
 
 popup: Popover = undefined,
 
@@ -28,111 +27,38 @@ pub fn show(
     }
 }
 
-/// Allocate and fill a string with the bbcode formatted string
-/// representation of a passage in `self.reference`.
-fn getPassageText(
-    self: *BibleReaderScreen,
-    gpa: Allocator,
-) (std.Io.Writer.Error || Allocator.Error)![]const u8 {
-    self.words.deinit();
-    self.words = try .init(gpa);
-
-    var out = std.Io.Writer.Allocating.init(gpa);
-    errdefer out.deinit();
-    if (self.module == null) {
-        std.debug.assert(self.module == null);
-        // Safety check. This should not be possible.
-        return try out.toOwnedSlice();
-    }
-
-    var paragraph: ?u32 = null;
-    for (self.module.?.search(self.reference)) |verse| {
-        if (paragraph == null or verse.paragraph != paragraph.?) {
-            paragraph = verse.paragraph;
-            const p = self.module.?.paragraphs[verse.paragraph];
-            var v: usize = 0;
-            if (out.writer.end > 0)
-                try out.writer.writeAll("\n\n");
-
-            for (p.words) |word| {
-                if (v < p.verses.len and p.verses[v].index + 1 == word.text_start) {
-                    try out.writer.print("[sup][tinted]{d}[/tinted][/sup] ", .{
-                        p.verses[v].reference.verse,
-                    });
-                    v += 1;
-                }
-                try out.writer.print("{s} ", .{word.text(p.text)});
-                const i = try self.words.alloc();
-                i.* = word;
-            }
-        }
-    }
-    if (paragraph == null) {
-        debug("getPassageText for '{f}' in {t} returned no data.", .{
-            self.reference.formatLang(.english),
-            self.module.?.module,
-        });
-    }
-    return try out.toOwnedSlice();
-}
-
+/// Setup the primary view with a requested module and reference.
 pub fn setup(
     self: *BibleReaderScreen,
     module: *Module,
     reference: *Reference,
 ) Allocator.Error!void {
-    self.reference = reference.*;
-    self.module = module;
+    self.view.module = module;
+    self.view2.module = module;
     var reader_name: [500]u8 = undefined;
     const n = std.fmt.bufPrint(&reader_name, "{s} {d}", .{
         reference.book.info().english,
         reference.chapter,
     }) catch "";
 
-    if (self.passage) |p| {
-        self.app.allocator.free(p);
-        self.passage = null;
-    }
-    self.passage = self.getPassageText(self.app.allocator) catch |e| {
+    self.view.set(self.app.allocator, self.app.display, module, reference) catch |e| {
         err("Setup BibleReader panel with reference failed. {t}", .{e});
         return;
     };
-    self.scroller.offset = .{ .x = 0, .y = 0 };
+
+    self.view2.set(self.app.allocator, self.app.display, module, reference) catch |e| {
+        err("Setup BibleReader panel with reference failed. {t}", .{e});
+        return;
+    };
 
     try self.title.setText(self.app.display, self.app.bucket.add(n) catch "");
     try self.subtitle.setText(self.app.display, module.module.info().name);
-    if (self.passage) |text| {
-        try self.scroller.setText(self.app.display, text);
-    }
 
-    var i = self.words.iterator();
-    for (self.scroller.type.text_area.paragraphs.items) |*paragraph| {
-        for (paragraph.elements.items) |*word| {
-            if (word.attribute.superscript) continue;
-            if (i.next()) |value| {
-                //notice("next: {d}-{d} {f}", .{
-                //    value.text_start,
-                //    value.text_end,
-                //    value.parsing.extendedFormat(),
-                //});
-                word.data = value;
-            } else {
-                word.data = null;
-            }
-            //if (!std.mem.eql(u8, word.text, self.words.items[i].text(paragraph.data))) {
-            //    warn("mouseovers out of sync: {s} {s}", .{
-            //        word.text, self.words.items[i],
-            //    });
-            //}
-        }
-    }
-    notice("reader has {d} words to hover", .{self.words.count()});
+    notice("reader has {d} words to hover", .{self.view.words.count()});
 }
 
 pub fn init(self: *BibleReaderScreen, app: *App) !void {
     self.app = app;
-    self.passage = null;
-    self.words = try .init(app.allocator);
 
     try app.display.requireResourceRecord("dict", .bin);
 
@@ -150,7 +76,16 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\  label:subtitle text "label" style faded
         \\    layout grows shrinks align centre centre
         \\    pad left=2em right=2em bottom=0.7em
-        \\  text_area:scroller layout grows grows weight 10
+        \\  text_area name "scroller" visible
+        \\    layout grows grows weight 10
+        \\    scroll vertical align start start
+        \\    pad left=1em right=1em minimum height=7em
+        \\    line_spacing 4
+        \\    text "." on_element_event onEvent
+        \\  panel:divider name "divider"
+        \\    layout fixed fixed rect width=1em height=1em
+        \\  text_area name "scroller2" visible
+        \\    layout grows grows weight 10
         \\    scroll vertical align start start
         \\    pad left=1em right=1em minimum height=7em
         \\    line_spacing 4
@@ -170,12 +105,15 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\    on_pressed tapBack
     , BibleReaderScreen, self, app.display);
 
+    self.view = try .init(app.allocator, self.panel.getChildByName("scroller") orelse unreachable);
+    self.view2 = try .init(app.allocator, self.panel.getChildByName("scroller2") orelse unreachable);
+
     try self.popup.init(self.panel, app.display, app);
 }
 
 pub fn deinit(self: *BibleReaderScreen) void {
-    if (self.passage != null) self.app.allocator.free(self.passage.?);
-    self.words.deinit();
+    self.view.deinit();
+    self.view2.deinit();
     self.* = undefined;
 }
 
@@ -222,8 +160,101 @@ pub fn onEvent(
     }
 }
 
+pub const View = struct {
+    module: ?*Module,
+    reference: praxis.Reference,
+    passage: std.Io.Writer.Allocating,
+    words: praxis.Pool(modules.Module.Word, 5000),
+    scroller: *Entity,
+
+    pub fn init(gpa: Allocator, scroller: *Entity) Allocator.Error!View {
+        return .{
+            .module = null,
+            .reference = .unknown,
+            .passage = .init(gpa),
+            .words = try .init(gpa),
+            .scroller = scroller,
+        };
+    }
+
+    pub fn deinit(view: *View) void {
+        view.words.deinit();
+        view.passage.deinit();
+        view.* = undefined;
+    }
+
+    /// Allocate and fill a string with the bbcode formatted string
+    /// representation of a passage in `self.reference`.
+    fn set(
+        view: *View,
+        gpa: Allocator,
+        display: *Display,
+        module: *Module,
+        reference: *Reference,
+    ) (std.Io.Writer.Error || Allocator.Error)!void {
+        view.module = module;
+        view.reference = reference.*;
+        view.passage.clearRetainingCapacity();
+        view.words.deinit();
+        view.words = try .init(gpa);
+        view.scroller.offset = .{ .x = 0, .y = 0 };
+
+        var paragraph: ?u32 = null;
+        for (view.module.?.search(reference.*)) |verse| {
+            if (paragraph == null or verse.paragraph != paragraph.?) {
+                paragraph = verse.paragraph;
+                const p = module.paragraphs[verse.paragraph];
+                var v: usize = 0;
+                if (view.passage.writer.end > 0)
+                    try view.passage.writer.writeAll("\n\n");
+
+                for (p.words) |word| {
+                    if (v < p.verses.len and p.verses[v].index + 1 == word.text_start) {
+                        try view.passage.writer.print("[sup][tinted]{d}[/tinted][/sup] ", .{
+                            p.verses[v].reference.verse,
+                        });
+                        v += 1;
+                    }
+                    try view.passage.writer.print("{s} ", .{word.text(p.text)});
+                    const i = try view.words.alloc();
+                    i.* = word;
+                }
+            }
+        }
+        if (paragraph == null) {
+            debug("getPassageText for '{f}' in {t} returned no data.", .{
+                reference.formatLang(.english),
+                module.module,
+            });
+        }
+
+        try view.scroller.setText(display, view.passage.written());
+        var i = view.words.iterator();
+        for (view.scroller.type.text_area.paragraphs.items) |*pg| {
+            for (pg.elements.items) |*word| {
+                if (word.attribute.superscript) continue;
+                if (i.next()) |value| {
+                    //notice("next: {d}-{d} {f}", .{
+                    //    value.text_start,
+                    //    value.text_end,
+                    //    value.parsing.extendedFormat(),
+                    //});
+                    word.data = value;
+                } else {
+                    word.data = null;
+                }
+                //if (!std.mem.eql(u8, word.text, self.words.items[i].text(pg.data))) {
+                //    warn("mouseovers out of sync: {s} {s}", .{
+                //        word.text, self.words.items[i],
+                //    });
+                //}
+            }
+        }
+    }
+};
+
 pub const Popover = struct {
-    const hint_width = 220;
+    const hint_width = 250;
     const hint_pad = 11;
 
     app: *App,
