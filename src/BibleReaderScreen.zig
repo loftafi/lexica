@@ -3,8 +3,6 @@ pub const BibleReaderScreen = @This();
 
 app: *App = undefined,
 panel: *Entity = undefined,
-title: *Entity = undefined,
-subtitle: *Entity = undefined,
 back_button: *Entity = undefined,
 
 view: View = undefined,
@@ -35,11 +33,6 @@ pub fn setup(
 ) Allocator.Error!void {
     self.view.module = module;
     self.view2.module = module;
-    var reader_name: [500]u8 = undefined;
-    const n = std.fmt.bufPrint(&reader_name, "{s} {d}", .{
-        reference.book.info().english,
-        reference.chapter,
-    }) catch "";
 
     self.view.set(self.app.allocator, self.app.display, module, reference) catch |e| {
         err("Setup BibleReader panel with reference failed. {t}", .{e});
@@ -50,9 +43,6 @@ pub fn setup(
         err("Setup BibleReader panel with reference failed. {t}", .{e});
         return;
     };
-
-    try self.title.setText(self.app.display, self.app.bucket.add(n) catch "");
-    try self.subtitle.setText(self.app.display, module.module.info().name);
 
     notice("reader has {d} words to hover", .{self.view.words.count()});
 }
@@ -69,13 +59,22 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\  on_visibility displayBackButton
         \\  on_resized resizePanel
         \\{
-        \\  label:title text "label"
-        \\    layout grows shrinks align centre centre
-        \\    text_size subheading style faded
-        \\    pad left=2em right=2em top=0.5em bottom=0.1em
-        \\  label:subtitle text "label" style faded
-        \\    layout grows shrinks align centre centre
-        \\    pad left=2em right=2em bottom=0.7em
+        \\  panel name "menubar" horizontal
+        \\    layout grows shrinks align centre centre {
+        \\    label name "title" weight 10
+        \\      layout grows shrinks align centre centre
+        \\      text_size small style faded
+        \\      pad left=2em right=2em top=0.8em bottom=0.8em
+        \\    button name "button" weight 2
+        \\      layout grows shrinks align centre centre
+        \\      style tinted
+        \\      pad left=0.1em right=0.6em top=0.8em bottom=0.8em
+        \\      icon_size width=1em height=1em
+        \\      icon_default "icon-split"
+        \\      icon_hover "icon-split"
+        \\      icon_pressed "icon-split"
+        \\      on_pressed tapSplitScreen
+        \\  }
         \\  text_area name "scroller" visible
         \\    layout grows grows weight 10
         \\    scroll vertical align start start
@@ -84,6 +83,21 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\    text "." on_element_event onEvent
         \\  panel:divider name "divider"
         \\    layout fixed fixed rect width=1em height=1em
+        \\  panel name "menubar2" horizontal
+        \\    layout grows shrinks align centre centre {
+        \\    label name "title2" weight 10
+        \\      layout grows shrinks align centre centre
+        \\      text_size small style faded
+        \\      pad left=2em right=2em top=0.1em bottom=0.4em
+        \\    button name "button" weight 2 hidden
+        \\      layout grows shrinks align centre centre
+        \\      pad left=0.1em right=0.6em top=0.1em bottom=0.8em
+        \\      style tinted
+        \\      icon_size width=1em height=1em
+        \\      icon_default "icon-split"
+        \\      icon_hover "icon-split"
+        \\      icon_pressed "icon-split"
+        \\  }
         \\  text_area name "scroller2" visible
         \\    layout grows grows weight 10
         \\    scroll vertical align start start
@@ -105,8 +119,21 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\    on_pressed tapBack
     , BibleReaderScreen, self, app.display);
 
-    self.view = try .init(app.allocator, self.panel.getChildByName("scroller") orelse unreachable);
-    self.view2 = try .init(app.allocator, self.panel.getChildByName("scroller2") orelse unreachable);
+    var menubar = self.panel.getChildByName("menubar") orelse unreachable;
+    self.view = try .init(
+        app.allocator,
+        menubar,
+        menubar.getChildByName("title") orelse unreachable,
+        self.panel.getChildByName("scroller") orelse unreachable,
+    );
+
+    menubar = self.panel.getChildByName("menubar2") orelse unreachable;
+    self.view2 = try .init(
+        app.allocator,
+        menubar,
+        menubar.getChildByName("title2") orelse unreachable,
+        self.panel.getChildByName("scroller2") orelse unreachable,
+    );
 
     try self.popup.init(self.panel, app.display, app);
 }
@@ -140,6 +167,21 @@ pub fn tapBack(
     try self.app.search_screen.show(display, entity, event);
 }
 
+pub fn tapSplitScreen(
+    self: *BibleReaderScreen,
+    display: *Display,
+    _: *Entity,
+    _: *const Event,
+) error{OutOfMemory}!void {
+    if (self.view2.scroller.visible == .visible) {
+        try self.view2.menubar.setVisibility(display, .hidden);
+        try self.view2.scroller.setVisibility(display, .hidden);
+    } else {
+        try self.view2.menubar.setVisibility(display, .visible);
+        try self.view2.scroller.setVisibility(display, .visible);
+    }
+}
+
 pub fn onEvent(
     self: *BibleReaderScreen,
     display: *Display,
@@ -147,11 +189,6 @@ pub fn onEvent(
     event: *const Event,
     word: *const Entity.TextElement,
 ) Allocator.Error!void {
-    //debug("hover {t} {s} {t} {any}", .{ event.type, word.text, word.style, word.attribute });
-    //if (word.data) |data| {
-    //    const i: *modules.Module.Word = @ptrCast(@alignCast(data));
-    //    debug("hovered: {f} ({any})", .{ i.parsing.extendedFormat(), i.parsing });
-    //}
     switch (event.type) {
         .mouse_enter, .mouse_down => try self.popup.show(display, entity, event, word),
         .mouse_exit, .mouse_up => try self.popup.hide(display, entity, event, word),
@@ -165,15 +202,26 @@ pub const View = struct {
     reference: praxis.Reference,
     passage: std.Io.Writer.Allocating,
     words: praxis.Pool(modules.Module.Word, 5000),
+    menubar: *Entity,
+    title: *Entity,
     scroller: *Entity,
+    title_buffer: [500]u8,
 
-    pub fn init(gpa: Allocator, scroller: *Entity) Allocator.Error!View {
+    pub fn init(
+        gpa: Allocator,
+        menubar: *Entity,
+        title: *Entity,
+        scroller: *Entity,
+    ) Allocator.Error!View {
         return .{
             .module = null,
             .reference = .unknown,
             .passage = .init(gpa),
             .words = try .init(gpa),
+            .menubar = menubar,
+            .title = title,
             .scroller = scroller,
+            .title_buffer = undefined,
         };
     }
 
@@ -198,6 +246,13 @@ pub const View = struct {
         view.words.deinit();
         view.words = try .init(gpa);
         view.scroller.offset = .{ .x = 0, .y = 0 };
+
+        const title = std.fmt.bufPrint(&view.title_buffer, "{s} {d}  -  {s}", .{
+            reference.book.info().english,
+            reference.chapter,
+            module.module.info().name,
+        }) catch "";
+        try view.title.setText(display, title);
 
         var paragraph: ?u32 = null;
         for (view.module.?.search(reference.*)) |verse| {
