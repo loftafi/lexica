@@ -10,6 +10,7 @@ back_button: *Entity = undefined,
 reference: praxis.Reference = .unknown,
 module: ?*Module = undefined,
 passage: ?[]const u8 = null,
+words: praxis.Pool(modules.Module.Word, 5000),
 
 popup: Popover = undefined,
 
@@ -27,11 +28,23 @@ pub fn show(
     }
 }
 
+/// Allocate and fill a string with the bbcode formatted string
+/// representation of a passage in `self.reference`.
 fn getPassageText(
     self: *BibleReaderScreen,
     gpa: Allocator,
 ) (std.Io.Writer.Error || Allocator.Error)![]const u8 {
+    self.words.deinit();
+    self.words = try .init(gpa);
+
     var out = std.Io.Writer.Allocating.init(gpa);
+    errdefer out.deinit();
+    if (self.module == null) {
+        std.debug.assert(self.module == null);
+        // Safety check. This should not be possible.
+        return try out.toOwnedSlice();
+    }
+
     var paragraph: ?u32 = null;
     for (self.module.?.search(self.reference)) |verse| {
         if (paragraph == null or verse.paragraph != paragraph.?) {
@@ -42,16 +55,6 @@ fn getPassageText(
                 try out.writer.writeAll("\n\n");
 
             for (p.words) |word| {
-                if (v < p.verses.len) {
-                    //print("{d}:{d} v={d} {d}//{d} {s}\n", .{
-                    //    p.verses[v].reference.chapter,
-                    //    p.verses[v].reference.verse,
-                    //    v,
-                    //    p.verses[v].index,
-                    //    word.text_start,
-                    //    word.text(p.text),
-                    //});
-                }
                 if (v < p.verses.len and p.verses[v].index + 1 == word.text_start) {
                     try out.writer.print("[sup][tinted]{d}[/tinted][/sup] ", .{
                         p.verses[v].reference.verse,
@@ -59,12 +62,16 @@ fn getPassageText(
                     v += 1;
                 }
                 try out.writer.print("{s} ", .{word.text(p.text)});
+                const i = try self.words.alloc();
+                i.* = word;
             }
-            //std.log.info("{s}", .{module.paragraphs[verse.paragraph].text});
         }
     }
     if (paragraph == null) {
-        //err("getPassageText for '{s}' in {t} returned no data.", .{ ref.format(), module.module });
+        debug("getPassageText for '{f}' in {t} returned no data.", .{
+            self.reference.formatLang(.english),
+            self.module.?.module,
+        });
     }
     return try out.toOwnedSlice();
 }
@@ -97,11 +104,35 @@ pub fn setup(
     if (self.passage) |text| {
         try self.scroller.setText(self.app.display, text);
     }
+
+    var i = self.words.iterator();
+    for (self.scroller.type.text_area.paragraphs.items) |*paragraph| {
+        for (paragraph.elements.items) |*word| {
+            if (word.attribute.superscript) continue;
+            if (i.next()) |value| {
+                //notice("next: {d}-{d} {f}", .{
+                //    value.text_start,
+                //    value.text_end,
+                //    value.parsing.extendedFormat(),
+                //});
+                word.data = value;
+            } else {
+                word.data = null;
+            }
+            //if (!std.mem.eql(u8, word.text, self.words.items[i].text(paragraph.data))) {
+            //    warn("mouseovers out of sync: {s} {s}", .{
+            //        word.text, self.words.items[i],
+            //    });
+            //}
+        }
+    }
+    notice("reader has {d} words to hover", .{self.words.count()});
 }
 
 pub fn init(self: *BibleReaderScreen, app: *App) !void {
     self.app = app;
     self.passage = null;
+    self.words = try .init(app.allocator);
 
     try app.display.requireResourceRecord("dict", .bin);
 
@@ -143,7 +174,9 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
 }
 
 pub fn deinit(self: *BibleReaderScreen) void {
-    _ = self;
+    if (self.passage != null) self.app.allocator.free(self.passage.?);
+    self.words.deinit();
+    self.* = undefined;
 }
 
 pub fn displayBackButton(self: *BibleReaderScreen, display: *Display, _: *Entity) Allocator.Error!void {
@@ -176,7 +209,11 @@ pub fn onEvent(
     event: *const Event,
     word: *const Entity.TextElement,
 ) Allocator.Error!void {
-    debug("hover {t} {s} {t} {any}", .{ event.type, word.text, word.style, word.attribute });
+    //debug("hover {t} {s} {t} {any}", .{ event.type, word.text, word.style, word.attribute });
+    //if (word.data) |data| {
+    //    const i: *modules.Module.Word = @ptrCast(@alignCast(data));
+    //    debug("hovered: {f} ({any})", .{ i.parsing.extendedFormat(), i.parsing });
+    //}
     switch (event.type) {
         .mouse_enter, .mouse_down => try self.popup.show(display, entity, event, word),
         .mouse_exit, .mouse_up => try self.popup.hide(display, entity, event, word),
@@ -191,9 +228,11 @@ pub const Popover = struct {
 
     app: *App,
     gloss_buffer: [1024]u8,
+    parsing_buffer: [1024]u8,
 
     panel: *Entity,
     heading: *Entity,
+    parsing: *Entity,
     content: *Entity,
 
     pub fn init(
@@ -221,7 +260,6 @@ pub const Popover = struct {
         }, display);
         self.heading = try self.panel.add(.{
             .name = "word",
-            .colour = .{ .r = 82, .g = 83, .b = 54, .a = 255 },
             .style = .emphasised,
             .minimum = .{ .width = hint_width, .height = hint_pad },
             .rect = .{ .width = hint_width, .height = hint_pad },
@@ -231,8 +269,17 @@ pub const Popover = struct {
                 .label = .{ .text = "Word" },
             },
         }, display);
+        self.parsing = try self.panel.add(.{
+            .name = "parsing",
+            .style = .emphasised,
+            .minimum = .{ .width = hint_width, .height = hint_pad },
+            .rect = .{ .width = hint_width, .height = hint_pad },
+            .layout = .{ .x = .shrinks, .y = .shrinks },
+            .pad = .{ .bottom = 2 },
+            .type = .{ .label = .{ .text_size = .small } },
+        }, display);
         self.content = try self.panel.add(.{
-            .name = "word",
+            .name = "glosses",
             .layout = .{ .x = .shrinks, .y = .shrinks },
             .style = .emphasised,
             .minimum = .{ .width = hint_width, .height = hint_pad },
@@ -260,6 +307,17 @@ pub const Popover = struct {
         );
         if (gloss.len == 0) return;
 
+        if (word.data) |data| {
+            const i: *modules.Module.Word = @ptrCast(@alignCast(data));
+            const f = std.mem.print(&self.parsing_buffer, "{f}", .{i.parsing.extendedFormat()}) catch "";
+            try self.parsing.setText(display, "");
+            try self.parsing.setText(display, f);
+            try self.parsing.setVisibility(display, .visible);
+        } else {
+            try self.parsing.setText(display, "");
+            try self.parsing.setVisibility(display, .hidden);
+        }
+
         //notice("start word hover {s}", .{word.text});
         try self.heading.setText(display, word.text);
         try self.content.setText(display, gloss);
@@ -285,12 +343,14 @@ pub const Popover = struct {
         _: *const Entity.TextElement,
     ) Allocator.Error!void {
         //notice("end word hover {s}", .{word.text});
+        try self.parsing.setVisibility(display, .hidden);
         try self.panel.setVisibility(display, .hidden);
     }
 };
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const ArrayList = std.ArrayList;
 
 const engine = @import("engine");
 const Display = engine.Display;
@@ -299,6 +359,7 @@ const Event = engine.Event;
 const debug = engine.log.debug;
 const info = engine.log.info;
 const notice = engine.log.notice;
+const warn = engine.log.warn;
 const err = engine.log.err;
 
 const praxis = @import("praxis");

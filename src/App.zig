@@ -145,6 +145,7 @@ pub fn destroy(self: *App) void {
     self.dictionary.destroy();
     self.dictionary_arena.deinit();
     self.bucket.deinit();
+    self.byzantine.deinit(self.allocator);
 
     const allocator = self.allocator;
     self.* = undefined;

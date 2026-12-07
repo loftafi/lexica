@@ -11,6 +11,7 @@ text_input: *Entity = undefined,
 
 reader_button: *Entity = undefined,
 reader_reference: praxis.Reference = .unknown,
+resource_heading: *Entity = undefined,
 
 seen_result: AutoHashMap(u24, *Form) = undefined,
 search_results: [MAX_SEARCH_RESULTS]*Entity = undefined,
@@ -86,7 +87,7 @@ pub fn initResourceButtonPanel(
     display: *Display,
     parent: *Entity,
 ) engine.Error!*Entity {
-    return parent.append(
+    const panel = try parent.append(
         \\panel name "resource.result" horizontal hidden
         \\  aria_label "Resource Button Row" can_focus
         \\  pad left=0.5em right=0.5em top=0.5em bottom=0.5em
@@ -109,20 +110,22 @@ pub fn initResourceButtonPanel(
         \\    text "GNT"
         \\}
     , SearchScreen, self, display);
+    if (panel.getChild(1)) |p| {
+        if (p.getChildByName("resource_heading")) |name_label| {
+            self.resource_heading = name_label;
+        }
+    }
+    return panel;
 }
 
-fn showReaderButton(
+fn showReaderButtonRow(
     self: *SearchScreen,
     display: *Display,
     name: []const u8,
     code: []const u8,
 ) Allocator.Error!void {
     try self.reader_button.setVisibility(display, .visible);
-    if (self.reader_button.getChild(1)) |p| {
-        if (p.getChildByName("resource_heading")) |name_label| {
-            try name_label.setText(display, name);
-        }
-    }
+    try self.resource_heading.setText(display, name);
     if (self.reader_button.getChildByName("resource_code")) |code_label| {
         try code_label.setText(display, code);
     }
@@ -236,9 +239,13 @@ pub fn searchQueryChanged(
     entity: *Entity,
     _: *const Event,
 ) error{OutOfMemory}!void {
-    const query = entity.type.text_input.text.items;
+    var query = entity.type.text_input.text.items;
+    while (query.len > 0) : (query.len -= 1) {
+        const c = query[query.len - 1];
+        if (c != 13 and c != 10) break;
+    }
 
-    trace("search query text_input changed: {s}", .{query});
+    trace("search query text_input changed: {q}", .{query});
 
     // Clear old search results
     for (0..MAX_SEARCH_RESULTS) |i| {
@@ -249,6 +256,7 @@ pub fn searchQueryChanged(
         self.search_results[i].visible = .hidden;
         self.search_result_form[i] = null;
     }
+    try self.resource_heading.setText(display, "");
     self.strings.deinit();
     self.strings = .init(self.app.allocator);
 
@@ -262,7 +270,7 @@ pub fn searchQueryChanged(
                     reference.chapter,
                 }) catch "";
                 if (n.len > 0) {
-                    try self.showReaderButton(display, n, "GNT");
+                    try self.showReaderButtonRow(display, n, "GNT");
                     self.reader_reference = reference;
                 }
             }
