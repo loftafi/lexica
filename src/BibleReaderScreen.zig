@@ -180,6 +180,7 @@ pub fn tapSplitScreen(
         try self.view2.menubar.setVisibility(display, .visible);
         try self.view2.scroller.setVisibility(display, .visible);
     }
+    //self.panel.recalculateChildWeights();
 }
 
 pub fn onEvent(
@@ -411,12 +412,18 @@ pub const Popover = struct {
         display.need_relayout = true;
         display.relayout();
         _ = self.panel.type.panel.layout(display, self.panel);
-        const x_anchor = entity.rect.x + entity.offset.x + entity.pad.left + word.location.x + (word.location.width / 2) - (self.panel.rect.width / 2);
-        const max_x_anchor = display.root.rect.width - 11 - (self.panel.rect.width);
-        const y_anchor = word.location.y - self.panel.rect.height + entity.rect.y - 5 + entity.offset.y;
 
+        const max_x_anchor = display.root.rect.width - 11 - (self.panel.rect.width);
+        const x_anchor = entity.rect.x + entity.offset.x + entity.pad.left + word.location.x + (word.location.width / 2) - (self.panel.rect.width / 2);
         self.panel.rect.x = @round(engine.clamp(11, x_anchor, max_x_anchor));
-        self.panel.rect.y = @round(y_anchor);
+
+        const max_y_anchor = display.root.rect.height - 11 - self.panel.rect.height;
+        var y_anchor = entity.rect.y + entity.offset.y + word.location.y - self.panel.rect.height - 5;
+        if (y_anchor < 11) {
+            y_anchor = entity.rect.y + entity.offset.y + word.location.y + word.location.height + 5;
+        }
+        self.panel.rect.y = @round(engine.clamp(11, y_anchor, max_y_anchor));
+
         display.need_relayout = true;
         display.relayout();
     }

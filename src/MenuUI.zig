@@ -107,14 +107,14 @@ pub fn showPreferencesScreen(
 /// Custom code to handle positioning of the progress bar while the
 /// user is participating in a quiz.
 pub fn positionMenus(self: *MenuUI, display: *Display, entity: *Entity) bool {
-    info("positioning menus",.{});
+    //info("positioning menus",.{});
     self.positionToolbar(display, entity);
     self.positionProgressBar(display, entity);
     return false;
 }
 
 pub fn displayMenus(self: *MenuUI, display: *Display, entity: *Entity) Allocator.Error!void {
-    info("menus going visible",.{});
+    //info("menus going visible",.{});
     display.need_relayout = true;
     try self.app.menu_ui.panel.setVisibility(display, .visible);
     _ = self.positionMenus(display, entity);
