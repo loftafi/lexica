@@ -226,7 +226,7 @@ pub fn tapResourceResult(
     entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
-    try self.app.bible_reader_screen.setup(&self.app.byzantine, &self.reader_reference);
+    try self.app.bible_reader_screen.setup(&self.app.default_bible, &self.reader_reference);
     try self.app.bible_reader_screen.show(display, entity, event);
     return;
 }
@@ -265,7 +265,7 @@ pub fn searchQueryChanged(
     if (query.len > 0) {
         if (praxis.Reference.parse(query)) |reference| {
             if (reference.chapter != 0) {
-                if (self.app.byzantine.exists(reference)) {
+                if (self.app.default_bible.exists(reference)) {
                     const n = self.strings.addFmt("{s} {d}", .{
                         reference.book.info().english,
                         reference.chapter,

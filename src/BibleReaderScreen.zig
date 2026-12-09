@@ -385,30 +385,58 @@ pub const Popover = struct {
         _: *const Event,
         word: *const Entity.TextElement,
     ) Allocator.Error!void {
-        const gloss = gloss_lookup(
-            self.app.dictionary,
-            word.text,
-            &self.gloss_buffer,
-            .english,
-            //self.app.preference.lang orelse .english,
-        );
-        if (gloss.len == 0) return;
+        var parsing: praxis.Parsing = .default;
+        var key: []const u8 = word.text;
 
         if (word.data) |data| {
             const i: *modules.Module.Word = @ptrCast(@alignCast(data));
             const f = std.mem.print(&self.parsing_buffer, "{f}", .{i.parsing.extendedFormat()}) catch "";
             try self.parsing.setText(display, "");
             try self.parsing.setText(display, f);
-            try self.parsing.setVisibility(display, .visible);
+            if (f.len > 0) {
+                try self.parsing.setVisibility(display, .visible);
+            } else {
+                try self.parsing.setVisibility(display, .hidden);
+            }
+            parsing = i.parsing;
+            if (i.word_start > i.text_start) key = key[i.text_start - i.word_start ..];
+            if (i.word_end < i.text_end) key.len -= i.text_end - i.word_end;
+            info("{any} cut {s}", .{ i, key });
         } else {
             try self.parsing.setText(display, "");
             try self.parsing.setVisibility(display, .hidden);
         }
 
+        const gloss = if (parsing == praxis.Parsing.default)
+            glossByText(
+                self.app.dictionary,
+                key,
+                &self.gloss_buffer,
+                .english, //self.app.preference.lang orelse .english,
+            )
+        else
+            glossByParsing(
+                self.app.dictionary,
+                key,
+                parsing,
+                &self.gloss_buffer,
+                .english, //self.app.preference.lang orelse .english,
+            );
+
         //notice("start word hover {s}", .{word.text});
         try self.heading.setText(display, word.text);
-        try self.content.setText(display, gloss);
         try self.panel.setVisibility(display, .visible);
+
+        if (gloss) |value| {
+            try self.content.setText(display, value);
+            try self.content.setVisibility(display, .visible);
+        } else {
+            try self.content.setText(display, "");
+            try self.content.setVisibility(display, .hidden);
+            err("No gloss info for {q}", .{key});
+            return;
+        }
+
         display.need_relayout = true;
         display.relayout();
         _ = self.panel.type.panel.layout(display, self.panel);
@@ -466,4 +494,5 @@ const Module = modules.Module;
 
 const App = @import("App.zig");
 
-const gloss_lookup = @import("gloss_lookup.zig").gloss_lookup;
+const glossByText = @import("gloss_lookup.zig").glossByText;
+const glossByParsing = @import("gloss_lookup.zig").glossByParsing;

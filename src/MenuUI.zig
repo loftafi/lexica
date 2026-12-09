@@ -8,6 +8,7 @@ progress_bar: *Entity = undefined,
 toolbar: *Entity = undefined,
 
 search_button: *Entity = undefined,
+library_button: *Entity = undefined,
 parsing_button: *Entity = undefined,
 preferences_button: *Entity = undefined,
 
@@ -39,7 +40,16 @@ pub fn init(self: *MenuUI, app: *App) !void {
         \\    pad top=0em bottom=0.1em left=0em right=0em
         \\    layout shrinks shrinks float spacing 2
         \\  {
-        \\    button name "search.tool"
+        \\    button:library_button name "library.tool"
+        \\      layout shrinks shrinks
+        \\      pad 0.5em 0.5em 0.5em 0.5em
+        \\      icon_size width=1.5em height=1.5em
+        \\      on_pressed showLibraryScreen
+        \\      icon_default "icon-library"
+        \\      icon_hover "icon-library"
+        \\      icon_pressed "icon-library"
+        \\
+        \\    button:search_button name "search.tool"
         \\      layout shrinks shrinks
         \\      pad 0.5em 0.5em 0.5em 0.5em
         \\      icon_size width=1.5em height=1.5em
@@ -48,7 +58,7 @@ pub fn init(self: *MenuUI, app: *App) !void {
         \\      icon_hover "icon-list-search"
         \\      icon_pressed "icon-list-search"
         \\
-        \\    button name "parsing.tool"
+        \\    button:parsing_button name "parsing.tool"
         \\      layout shrinks shrinks
         \\      pad 0.5em 0.5em 0.5em 0.5em
         \\      icon_size width=1.5em height=1.5em
@@ -57,7 +67,7 @@ pub fn init(self: *MenuUI, app: *App) !void {
         \\      icon_hover "icon-parsing-check"
         \\      icon_pressed "icon-parsing-check"
         \\
-        \\    button name "preferences.tool"
+        \\    button:preferences_button name "preferences.tool"
         \\      layout shrinks shrinks
         \\      pad 0.5em 0.5em 0.5em 0.5em
         \\      icon_size width=1.5em height=1.5em
@@ -72,6 +82,16 @@ pub fn init(self: *MenuUI, app: *App) !void {
 
 pub fn deinit(self: *MenuUI) void {
     self.* = undefined;
+}
+
+pub fn showLibraryScreen(
+    self: *MenuUI,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+) error{OutOfMemory}!void {
+    notice("Picked Library Screen", .{});
+    try self.app.library.show(display, entity, event);
 }
 
 pub fn showSearchScreen(

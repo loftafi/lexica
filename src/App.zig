@@ -17,10 +17,11 @@ display: *Display = undefined,
 
 dictionary: *Dictionary = undefined,
 dictionary_arena: std.heap.ArenaAllocator = undefined,
-byzantine: Module,
+default_bible: Module,
 
 bible_reader_screen: BibleReaderScreen = undefined,
 byz: ByzScreen = undefined,
+library: LibraryScreen = undefined,
 license: LicenseScreen = undefined,
 license_info: LicenseInfoScreen = undefined,
 list_delete: ListDeleteScreen = undefined,
@@ -131,6 +132,7 @@ pub fn destroy(self: *App) void {
     self.parsing_quiz.deinit(self.allocator);
     self.parsing_help_overlay.deinit();
     self.privacy.deinit();
+    self.library.deinit();
     self.license.deinit();
     self.license_info.deinit();
     self.terms.deinit();
@@ -145,7 +147,7 @@ pub fn destroy(self: *App) void {
     self.dictionary.destroy();
     self.dictionary_arena.deinit();
     self.bucket.deinit();
-    self.byzantine.deinit(self.allocator);
+    self.default_bible.deinit(self.allocator);
 
     const allocator = self.allocator;
     self.* = undefined;
@@ -208,6 +210,9 @@ pub fn initPanels(self: *App) !void {
 
     try self.bible_reader_screen.init(self);
     errdefer self.bible_reader_screen.deinit();
+
+    try self.library.init(self);
+    errdefer self.library.deinit();
 
     try self.license.init(self);
     errdefer self.license.deinit();
@@ -517,7 +522,8 @@ pub fn loadModules(
     io: std.Io,
 ) bool {
     const dict_name = "dict";
-    const byzantine_name = "byzantine";
+    //const default_name = "nestle";
+    const default_name = "nestle";
 
     info("Load Modules task initiated", .{});
 
@@ -550,36 +556,36 @@ pub fn loadModules(
     info("Module: {s} loaded in {d}ms.", .{ dict_name, end - start });
 
     //
-    // Read byzantine module
+    // Read the default bible module
     //
-    debug("Lookup byzantine data file", .{});
-    // Load byzantine text from resource bundle
-    const byzantine = app.display.resources.lookupNewest(byzantine_name, .bin) catch |e| {
-        err("Error reading '{s}' from resource bundle: {t}", .{ byzantine_name, e });
+    debug("Lookup default bible data module {q}", .{ default_name});
+    // Load default biblical text from resource bundle
+    const default_bible = app.display.resources.lookupNewest(default_name, .bin) catch |e| {
+        err("Error reading '{s}' from resource bundle: {t}", .{ default_name, e });
         return false;
     } orelse {
-        err("No '{s}' bin file in resource bundle.", .{byzantine_name});
+        err("No '{s}' bin file in resource bundle.", .{default_name});
         return false;
     };
 
-    const byzantine_data = loadResourceSdl(gpa, io, &app.display.resources, byzantine) catch |e| {
+    const default_bible_data = loadResourceSdl(gpa, io, &app.display.resources, default_bible) catch |e| {
         err("Error while reading dictionary data file. {t}", .{e});
         return false;
     };
-    defer gpa.free(byzantine_data);
+    defer gpa.free(default_bible_data);
     debug("Module: Beginning load. '{s}' data.len={d}", .{
-        byzantine_name,
-        byzantine_data.len,
+        default_name,
+        default_bible_data.len,
     });
 
     start = std.Io.Timestamp.now(io, .real).toMilliseconds();
-    var reader = std.Io.Reader.fixed(byzantine_data);
-    app.byzantine = Module.readBinary(gpa, &reader) catch |e| {
-        err("Module: Error reading '{s}' data: {t}", .{byzantine_name, e});
+    var reader = std.Io.Reader.fixed(default_bible_data);
+    app.default_bible = Module.readBinary(gpa, &reader) catch |e| {
+        err("Module: Error reading '{s}' data: {t}", .{default_name, e});
         return false;
     };
     end = std.Io.Timestamp.now(io, .real).toMilliseconds();
-    info("Module: loaded {s} in {d}ms.", .{ byzantine_name, end - start });
+    info("Module: loaded {s} in {d}ms.", .{ default_name, end - start });
 
     if (!app.display.triggerEventHook(app.data_loaded_event))
         err("Module load event callback failed.", .{});
@@ -631,6 +637,7 @@ const Preferences = @import("Preferences.zig");
 
 const BibleReaderScreen = @import("BibleReaderScreen.zig");
 const ByzScreen = @import("ByzScreen.zig");
+const LibraryScreen = @import("LibraryScreen.zig");
 const LicenseScreen = @import("LicenseScreen.zig");
 const LicenseInfoScreen = @import("LicenseInfoScreen.zig");
 const ListNewScreen = @import("ListNewScreen.zig");
