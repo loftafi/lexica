@@ -54,7 +54,7 @@ fn selectClosestParsing(
     };
 
     const result = lookup orelse return {
-        err("gloss lookup: Word {s} not in dictionary.", .{word});
+        err("gloss lookup: by_form.lookup({q}) found no results.", .{word});
         return null;
     };
 

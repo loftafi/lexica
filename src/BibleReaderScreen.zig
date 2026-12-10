@@ -388,6 +388,8 @@ pub const Popover = struct {
         var parsing: praxis.Parsing = .default;
         var key: []const u8 = word.text;
 
+        if (word.attribute.superscript) return;
+
         if (word.data) |data| {
             const i: *modules.Module.Word = @ptrCast(@alignCast(data));
             const f = std.mem.print(&self.parsing_buffer, "{f}", .{i.parsing.extendedFormat()}) catch "";
@@ -401,7 +403,6 @@ pub const Popover = struct {
             parsing = i.parsing;
             if (i.word_start > i.text_start) key = key[i.text_start - i.word_start ..];
             if (i.word_end < i.text_end) key.len -= i.text_end - i.word_end;
-            info("{any} cut {s}", .{ i, key });
         } else {
             try self.parsing.setText(display, "");
             try self.parsing.setVisibility(display, .hidden);
@@ -424,7 +425,7 @@ pub const Popover = struct {
             );
 
         //notice("start word hover {s}", .{word.text});
-        try self.heading.setText(display, word.text);
+        try self.heading.setText(display, key);
         try self.panel.setVisibility(display, .visible);
 
         if (gloss) |value| {
