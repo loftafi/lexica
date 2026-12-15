@@ -31,11 +31,7 @@ pub fn startup(
         .app_org = app_info.org,
         .app_bundle_output = app_info.app_bundle_name,
         .full_screen = true,
-        .bundles = &.{
-            // By default, resources are loaded from a bundle file named
-            // in the `build.zig` file.
-            .{ .filename = app_info.app_bundle_name },
-        },
+        .bundles = &.{app_info.app_bundle_name},
         .width = 393,
         .height = 852 - 59,
         .min_width = 393,
@@ -51,7 +47,7 @@ pub fn startup(
 
     // Command line options may override the location to load app resources
     // and `make_bundle` requests that an app bundle is created.
-    var bundle_info: std.ArrayList(engine.BundleInfo) = .empty;
+    var bundle_info: std.ArrayList([]const u8) = .empty;
     defer bundle_info.deinit(arena);
 
     var cmd_args = args;
@@ -66,17 +62,14 @@ pub fn startup(
         if (i == 0) continue;
         if (std.ascii.endsWithIgnoreCase(value, ".bd")) {
             // A parameter with a `.bd` extension is an app bundle to load.
-            try bundle_info.append(arena, .{
-                .filename = try arena.dupe(u8, value),
-            });
+            try bundle_info.append(arena, try arena.dupe(u8, value));
             continue;
         }
         if (value.len > 0) {
             // A parameter without a `.bd` extension is a resource folder.
-            if(std.Io.Dir.cwd().openDir(io, value, .{ .iterate = true })) |dir| {
-                try bundle_info.append(arena, .{
-                    .folder = dir,
-                });
+            if (std.Io.Dir.cwd().openDir(io, value, .{ .iterate = true })) |dir| {
+                dir.close(io);
+                try bundle_info.append(arena, try arena.dupe(u8, value));
             } else |e| {
                 err("Invalid bundle folder. {t}", .{e});
             }

@@ -309,7 +309,7 @@ pub const WordChart = struct {
         highlight: ?*praxis.Form,
     ) Allocator.Error!void {
         var i: usize = 0;
-        for (try self.panels.setup(lexeme, display.allocator)) |*table| {
+        for (try self.panels.setup(display.allocator, lexeme)) |*table| {
             if (i >= max_panel_tables) break;
             try self.chart[i].setup(display, table, lexeme, highlight, uk);
             i += 1;

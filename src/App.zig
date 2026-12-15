@@ -17,7 +17,8 @@ display: *Display = undefined,
 
 dictionary: *Dictionary = undefined,
 dictionary_arena: std.heap.ArenaAllocator = undefined,
-default_bible: Module,
+default_bible: *Module,
+module_cache: ModuleCache,
 
 bible_reader_screen: BibleReaderScreen = undefined,
 byz: ByzScreen = undefined,
@@ -89,6 +90,7 @@ pub fn create(
         config.*,
     );
     errdefer self.display.destroy();
+    self.module_cache = try .init(gpa, &self.display.resources);
 
     debug("Loading preferences", .{});
     try self.preference.load(gpa, self.display, &self.display.config, io);
@@ -522,8 +524,6 @@ pub fn loadModules(
     io: std.Io,
 ) bool {
     const dict_name = "dict";
-    //const default_name = "nestle";
-    const default_name = "nestle";
 
     info("Load Modules task initiated", .{});
 
@@ -540,52 +540,34 @@ pub fn loadModules(
         return false;
     };
 
-    const dict_data = loadResourceSdl(gpa, io, &app.display.resources, resource) catch |e| {
+    const dict_data = app.display.resources.read(gpa, io, resource) catch |e| {
         err("Error while reading dictionary data file. {t}", .{e});
         return false;
     };
     defer gpa.free(dict_data);
     debug("Dictionary: Beginning load. '{s}' data.len={d}", .{ dict_name, dict_data.len });
 
-    var start = std.Io.Timestamp.now(io, .real).toMilliseconds();
+    const start = std.Io.Timestamp.now(io, .real).toMilliseconds();
     app.dictionary.loadBinaryData(dict_data) catch |e| {
         err("Module: Error reading data: {s} {t}", .{ dict_name, e });
         return false;
     };
-    var end = std.Io.Timestamp.now(io, .real).toMilliseconds();
+    const end = std.Io.Timestamp.now(io, .real).toMilliseconds();
     info("Module: {s} loaded in {d}ms.", .{ dict_name, end - start });
 
     //
     // Read the default bible module
     //
-    debug("Lookup default bible data module {q}", .{ default_name});
-    // Load default biblical text from resource bundle
-    const default_bible = app.display.resources.lookupNewest(default_name, .bin) catch |e| {
-        err("Error reading '{s}' from resource bundle: {t}", .{ default_name, e });
-        return false;
-    } orelse {
-        err("No '{s}' bin file in resource bundle.", .{default_name});
-        return false;
-    };
-
-    const default_bible_data = loadResourceSdl(gpa, io, &app.display.resources, default_bible) catch |e| {
-        err("Error while reading dictionary data file. {t}", .{e});
-        return false;
-    };
-    defer gpa.free(default_bible_data);
-    debug("Module: Beginning load. '{s}' data.len={d}", .{
-        default_name,
-        default_bible_data.len,
-    });
-
-    start = std.Io.Timestamp.now(io, .real).toMilliseconds();
-    var reader = std.Io.Reader.fixed(default_bible_data);
-    app.default_bible = Module.readBinary(gpa, &reader) catch |e| {
-        err("Module: Error reading '{s}' data: {t}", .{default_name, e});
-        return false;
-    };
-    end = std.Io.Timestamp.now(io, .real).toMilliseconds();
-    info("Module: loaded {s} in {d}ms.", .{ default_name, end - start });
+    const default_bible: praxis.Module = .byzantine;
+    debug("Lookup default bible data module {t}", .{default_bible});
+    if (app.module_cache.get(gpa, io, default_bible)) |m| {
+        app.default_bible = m orelse {
+            err("Failed to load default bible {t}.", .{default_bible});
+            @panic("Unable to startup, bible is missing.");
+        };
+    } else |e| {
+        err("Error reading module. {t}", .{e});
+    }
 
     if (!app.display.triggerEventHook(app.data_loaded_event))
         err("Module load event callback failed.", .{});
@@ -624,7 +606,6 @@ const debug = engine.log.debug;
 const notice = engine.log.notice;
 const trace = engine.log.trace;
 const Scale = engine.Scale;
-const loadResourceSdl = engine.loadResourceSdl;
 const sdl3 = engine.sdl;
 
 const modules = @import("modules");
@@ -634,6 +615,7 @@ const Lists = @import("Lists.zig");
 const WordSet = Lists.WordSet;
 const ParsingQuiz = @import("ParsingQuiz.zig");
 const Preferences = @import("Preferences.zig");
+const ModuleCache = @import("ModuleCache.zig");
 
 const BibleReaderScreen = @import("BibleReaderScreen.zig");
 const ByzScreen = @import("ByzScreen.zig");

@@ -40,15 +40,6 @@ pub fn init(self: *MenuUI, app: *App) !void {
         \\    pad top=0em bottom=0.1em left=0em right=0em
         \\    layout shrinks shrinks float spacing 2
         \\  {
-        \\    button:library_button name "library.tool"
-        \\      layout shrinks shrinks
-        \\      pad 0.5em 0.5em 0.5em 0.5em
-        \\      icon_size width=1.5em height=1.5em
-        \\      on_pressed showLibraryScreen
-        \\      icon_default "icon-library"
-        \\      icon_hover "icon-library"
-        \\      icon_pressed "icon-library"
-        \\
         \\    button:search_button name "search.tool"
         \\      layout shrinks shrinks
         \\      pad 0.5em 0.5em 0.5em 0.5em
@@ -57,6 +48,15 @@ pub fn init(self: *MenuUI, app: *App) !void {
         \\      icon_default "icon-list-search"
         \\      icon_hover "icon-list-search"
         \\      icon_pressed "icon-list-search"
+        \\
+        \\    button:library_button name "library.tool"
+        \\      layout shrinks shrinks
+        \\      pad 0.5em 0.5em 0.5em 0.5em
+        \\      icon_size width=1.5em height=1.5em
+        \\      on_pressed showLibraryScreen
+        \\      icon_default "icon-library"
+        \\      icon_hover "icon-library"
+        \\      icon_pressed "icon-library"
         \\
         \\    button:parsing_button name "parsing.tool"
         \\      layout shrinks shrinks

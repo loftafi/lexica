@@ -226,7 +226,7 @@ pub fn tapResourceResult(
     entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
-    try self.app.bible_reader_screen.setup(&self.app.default_bible, &self.reader_reference);
+    try self.app.bible_reader_screen.setup(self.app.default_bible, &self.reader_reference);
     try self.app.bible_reader_screen.show(display, entity, event);
     return;
 }

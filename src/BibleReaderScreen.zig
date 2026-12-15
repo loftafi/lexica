@@ -29,7 +29,7 @@ pub fn show(
 pub fn setup(
     self: *BibleReaderScreen,
     module: *Module,
-    reference: *Reference,
+    reference: *const Reference,
 ) Allocator.Error!void {
     self.view.module = module;
     self.view2.module = module;
@@ -79,8 +79,8 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\    layout grows grows weight 10
         \\    scroll vertical align start start
         \\    pad left=1em right=1em minimum height=7em
-        \\    line_spacing 4
-        \\    text "." on_element_event onEvent
+        \\    text "." line_spacing 4
+        \\    on_element_event onTextEvent on_ui_event onUiEvent
         \\  panel:divider name "divider"
         \\    layout fixed fixed rect width=1em height=1em
         \\  panel name "menubar2" horizontal
@@ -102,8 +102,8 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\    layout grows grows weight 10
         \\    scroll vertical align start start
         \\    pad left=1em right=1em minimum height=7em
-        \\    line_spacing 4
-        \\    text "." on_element_event onEvent
+        \\    text "." line_spacing 4
+        \\    on_element_event onTextEvent on_ui_event onUiEvent
         \\}
     , BibleReaderScreen, self);
 
@@ -183,7 +183,7 @@ pub fn tapSplitScreen(
     //self.panel.recalculateChildWeights();
 }
 
-pub fn onEvent(
+pub fn onTextEvent(
     self: *BibleReaderScreen,
     display: *Display,
     entity: *Entity,
@@ -194,7 +194,27 @@ pub fn onEvent(
         .mouse_enter, .mouse_down => try self.popup.show(display, entity, event, word),
         .mouse_exit, .mouse_up => try self.popup.hide(display, entity, event, word),
         .key_up, .key_down => {},
+        .scroll_start, .scroll_update, .scroll_end => {},
         .unknown => {},
+    }
+}
+
+pub fn onUIEvent(
+    self: *BibleReaderScreen,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+) Allocator.Error!void {
+    switch (event.type) {
+        .scroll_update => {
+            if (self.popup.current_word) |w| {
+                self.popup.scroll(display, entity, event, w);
+            }
+        },
+        .scroll_end => {
+            self.popup.current_word = null;
+        },
+        else => {},
     }
 }
 
@@ -239,7 +259,7 @@ pub const View = struct {
         gpa: Allocator,
         display: *Display,
         module: *Module,
-        reference: *Reference,
+        reference: *const Reference,
     ) (std.Io.Writer.Error || Allocator.Error)!void {
         view.module = module;
         view.reference = reference.*;
@@ -321,6 +341,7 @@ pub const Popover = struct {
     heading: *Entity,
     parsing: *Entity,
     content: *Entity,
+    current_word: ?*const Entity.TextElement = null,
 
     pub fn init(
         self: *Popover,
@@ -329,6 +350,7 @@ pub const Popover = struct {
         app: *App,
     ) engine.Error!void {
         self.app = app;
+        self.current_word = null;
 
         self.panel = try parent.add(.{
             .name = "word.hint",
@@ -382,13 +404,18 @@ pub const Popover = struct {
         self: *Popover,
         display: *Display,
         entity: *Entity,
-        _: *const Event,
+        event: *const Event,
         word: *const Entity.TextElement,
     ) Allocator.Error!void {
         var parsing: praxis.Parsing = .default;
         var key: []const u8 = word.text;
 
-        if (word.attribute.superscript) return;
+        if (word.attribute.superscript) {
+            self.current_word = null;
+            return;
+        }
+
+        self.current_word = word;
 
         if (word.data) |data| {
             const i: *modules.Module.Word = @ptrCast(@alignCast(data));
@@ -442,6 +469,16 @@ pub const Popover = struct {
         display.relayout();
         _ = self.panel.type.panel.layout(display, self.panel);
 
+        self.scroll(display, entity, event, word);
+    }
+
+    fn scroll(
+        self: *Popover,
+        display: *Display,
+        entity: *Entity,
+        _: *const Event,
+        word: *const Entity.TextElement,
+    ) void {
         const max_x_anchor = display.root.rect.width - 11 - (self.panel.rect.width);
         const x_anchor = entity.rect.x + entity.offset.x + entity.pad.left + word.location.x + (word.location.width / 2) - (self.panel.rect.width / 2);
         self.panel.rect.x = @round(engine.clamp(11, x_anchor, max_x_anchor));
@@ -465,6 +502,7 @@ pub const Popover = struct {
         _: *const Entity.TextElement,
     ) Allocator.Error!void {
         //notice("end word hover {s}", .{word.text});
+        self.current_word = null;
         try self.parsing.setVisibility(display, .hidden);
         try self.panel.setVisibility(display, .hidden);
     }

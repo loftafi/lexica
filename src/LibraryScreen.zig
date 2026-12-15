@@ -49,6 +49,52 @@ pub fn init(
         \\    layout fixed fixed rect 2em 2em
         \\}
     , LibraryScreen, self);
+
+    _ = try self.initBookPanel(display, self.scroller, "Byzantine GNT", "Byzantine", .byzantine);
+    _ = try self.initBookPanel(display, self.scroller, "Nestle 1904 GNT", "Nestle", .nestle);
+}
+
+pub fn initBookPanel(
+    self: *LibraryScreen,
+    display: *Display,
+    parent: *Entity,
+    name: []const u8,
+    display_code: []const u8,
+    module: praxis.Module,
+) engine.Error!*Entity {
+    const panel = try parent.append(
+        \\panel name "book.module" horizontal visible
+        \\  aria_label "Resource Button Row" can_focus
+        \\  pad left=0.5em right=0.5em top=0.5em bottom=0.5em
+        \\  layout grows shrinks style faded
+        \\  on_pressed tapModule
+        \\  image_corner_radius=14 corner_radius=0.75em
+        \\  background_image "white rounded rect"
+        \\{
+        \\  sprite layout fixed fixed rect width=1em height=1em
+        \\    background_image "icon book" fit never_focus
+        \\    style tinted
+        \\  panel layout grows shrinks weight 10 horizontal minimum height=1em {
+        \\    label name "resource_heading" style normal never_focus
+        \\      minimum width=30 height=10
+        \\      text_size normal pad left=0.25em
+        \\      text "Byzantine GNT" style faded
+        \\  }
+        \\  label name "resource_code" accessibility_focus style faded
+        \\    minimum width=30 layout shrinks shrinks
+        \\    text "-" text_size small
+        \\}
+    , LibraryScreen, self, display);
+    if (panel.getChild(1)) |p| {
+        if (p.getChildByName("resource_heading")) |name_label| {
+            try name_label.setText(display, name);
+        }
+    }
+    if (panel.getChildByName("resource_code")) |code_label| {
+        try code_label.setText(display, display_code);
+    }
+    panel.name = @tagName(module);
+    return panel;
 }
 
 pub fn show(
@@ -80,16 +126,24 @@ pub fn tapModule(
     entity: *Entity,
     event: *Event,
 ) error{OutOfMemory}!void {
-    _ = self;
-    _ = display;
-    _ = entity;
-    _ = event;
-    //if (self.app.lists.lookup(element.type.label.text)) |list| {
-    //    try self.app.parsing_setup.study_by_list(display, list, App.Screen.parsing_menu, event);
-    //    info("Picked list to study {s}", .{list.name.items});
-    //    return;
-    //}
-    ////err("Unknown list picked {s}", .{element.name});
+    info("Tapped module {s}", .{entity.name});
+
+    const module = praxis.Module.parse(entity.name).value;
+    if (try self.app.module_cache.get(self.app.allocator, self.app.io, module)) |m| {
+        info("Tapped module {t} - making default", .{module});
+        self.app.default_bible = m;
+        const reference: Reference = Reference{
+            .module = .unknown,
+            .book = .matthew,
+            .chapter = 1,
+            .verse = 0,
+            .word = 0,
+        };
+        try self.app.bible_reader_screen.setup(self.app.default_bible, &reference);
+        try self.app.bible_reader_screen.show(display, entity, event);
+    } else {
+        err("Tapped module {s} - Module not found", .{entity.name});
+    }
 }
 
 pub fn tapAddModule(
@@ -120,6 +174,7 @@ const debug = engine.log.debug;
 
 const praxis = @import("praxis");
 const Lexeme = praxis.Lexeme;
+const Reference = praxis.Reference;
 
 const App = @import("App.zig");
 const MenuUI = @import("MenuUI.zig");
