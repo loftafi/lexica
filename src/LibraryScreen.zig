@@ -132,14 +132,7 @@ pub fn tapModule(
     if (try self.app.module_cache.get(self.app.allocator, self.app.io, module)) |m| {
         info("Tapped module {t} - making default", .{module});
         self.app.default_bible = m;
-        const reference: Reference = Reference{
-            .module = .unknown,
-            .book = .matthew,
-            .chapter = 1,
-            .verse = 0,
-            .word = 0,
-        };
-        try self.app.bible_reader_screen.setup(self.app.default_bible, &reference);
+        try self.app.bible_reader_screen.setup(self.app.default_bible, &self.app.preference.recent_reference);
         try self.app.bible_reader_screen.show(display, entity, event);
     } else {
         err("Tapped module {s} - Module not found", .{entity.name});

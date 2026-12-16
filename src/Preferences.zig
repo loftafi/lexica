@@ -31,6 +31,7 @@ active: bool,
 middle_passive: bool,
 nominative_accusative: bool,
 genitive_dative: bool,
+recent_reference: Reference,
 
 pub const empty = Preferences{
     .gpa = undefined,
@@ -60,6 +61,13 @@ pub const empty = Preferences{
     .middle_passive = false,
     .nominative_accusative = true,
     .genitive_dative = false,
+    .recent_reference = .{
+        .module = .byzantine,
+        .book = .matthew,
+        .chapter = 1,
+        .verse = 0,
+        .word = 0,
+    },
 };
 
 /// Load the user preferences file if one exists, and update the `display`
@@ -121,6 +129,12 @@ pub fn load(
         } else if (std.mem.eql(u8, "uk_order", field)) {
             self.uk_order = isTrue(field, value);
             _ = iter.next();
+        } else if (std.mem.eql(u8, "reference", field)) {
+            var buffer: [500]u8 = undefined;
+            const ref = revertUnderscores(&buffer, value);
+            self.recent_reference = Reference.parse(ref) catch
+                Reference{ .module = .byzantine, .book = .matthew, .chapter = 1, .verse = 0, .word = 0 };
+            _ = iter.next();
         } else {
             err("Unrecognised preference {s}={s}", .{ field, value });
         }
@@ -137,6 +151,48 @@ pub fn load(
     });
 }
 
+pub fn revertUnderscores(buffer: []u8, value: []const u8) []const u8 {
+    var ref = value;
+    while (ref.len > 0 and (ref[0] == ' ' or ref[0] == '_')) ref = ref[1..];
+    if (ref.len == 0) return "";
+    var len: usize = 0;
+    for (0..ref.len) |i| {
+        buffer[i] = if (ref[i] == '_') ' ' else ref[i];
+        if (buffer[i] != ' ') len = i + 1;
+    }
+    return buffer[0..len];
+}
+
+test revertUnderscores {
+    var buffer: [100]u8 = undefined;
+    try expectEqualStrings("", revertUnderscores(&buffer, ""));
+    try expectEqualStrings("abc", revertUnderscores(&buffer, "abc"));
+    try expectEqualStrings("abc", revertUnderscores(&buffer, "_abc_"));
+    try expectEqualStrings("a b c", revertUnderscores(&buffer, "_ a_b c _"));
+    try expectEqualStrings("1 john 3:1", revertUnderscores(&buffer, "1_john_3:1"));
+}
+
+pub fn applyUnderscores(buffer: []u8, value: []const u8) []const u8 {
+    var ref = value;
+    while (ref.len > 0 and (ref[0] == ' ' or ref[0] == '_')) ref = ref[1..];
+    if (ref.len == 0) return "";
+    var len: usize = 0;
+    for (0..ref.len) |i| {
+        buffer[i] = if (ref[i] == ' ') '_' else ref[i];
+        if (buffer[i] != '_') len = i + 1;
+    }
+    return buffer[0..len];
+}
+
+test applyUnderscores {
+    var buffer: [100]u8 = undefined;
+    try expectEqualStrings("", applyUnderscores(&buffer, ""));
+    try expectEqualStrings("abc", applyUnderscores(&buffer, "abc"));
+    try expectEqualStrings("abc", applyUnderscores(&buffer, "_abc_"));
+    try expectEqualStrings("a_b_c", applyUnderscores(&buffer, "_ a_b c _"));
+    try expectEqualStrings("1_john_3:1", applyUnderscores(&buffer, "1_john_3:1"));
+}
+
 /// Save user preferences.
 pub fn save(self: *const Preferences) error{OutOfMemory}!void {
     var data = std.ArrayList(u8).initCapacity(self.gpa, 5000) catch {
@@ -151,6 +207,14 @@ pub fn save(self: *const Preferences) error{OutOfMemory}!void {
     } else {
         data.appendSliceAssumeCapacity("false\n");
     }
+
+    data.appendSliceAssumeCapacity("reference=");
+    var out = std.Io.Writer.Allocating.init(self.gpa);
+    self.recent_reference.format(&out.writer) catch return error.OutOfMemory;
+    var buffer: [500]u8 = undefined;
+    const ref = applyUnderscores(&buffer, out.written());
+    data.appendSliceAssumeCapacity(ref);
+    data.appendSliceAssumeCapacity("\n");
 
     data.appendSliceAssumeCapacity("use_koine=");
     if (self.use_koine) {
@@ -206,6 +270,7 @@ fn isTrue(field: []const u8, value: []const u8) bool {
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const expectEqualStrings = std.testing.expectEqualStrings;
 
 const engine = @import("engine");
 const Config = engine.Config;
@@ -219,3 +284,4 @@ const err = engine.log.err;
 
 const praxis = @import("praxis");
 const Lang = praxis.Lang;
+const Reference = praxis.Reference;

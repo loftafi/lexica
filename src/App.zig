@@ -305,12 +305,15 @@ pub fn makeAppBundle(
         return;
     }
     notice("Make app bundle {s}", .{self.display.config.app_bundle_output.?});
+    const dir = std.Io.Dir.cwd();
     self.display.resources.saveBundle(
         self.allocator,
         self.io,
+        dir,
         self.display.config.app_bundle_output.?,
         self.display.required_resource,
         &.{},
+        dir,
         "/tmp",
     ) catch |e| {
         err("Abort makeAppBundle. Error: {any}", .{e});
