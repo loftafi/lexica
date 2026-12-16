@@ -32,6 +32,7 @@ middle_passive: bool,
 nominative_accusative: bool,
 genitive_dative: bool,
 recent_reference: Reference,
+secondary_reference: Reference,
 
 pub const empty = Preferences{
     .gpa = undefined,
@@ -62,6 +63,13 @@ pub const empty = Preferences{
     .nominative_accusative = true,
     .genitive_dative = false,
     .recent_reference = .{
+        .module = .byzantine,
+        .book = .matthew,
+        .chapter = 1,
+        .verse = 0,
+        .word = 0,
+    },
+    .secondary_reference = .{
         .module = .byzantine,
         .book = .matthew,
         .chapter = 1,
@@ -133,6 +141,12 @@ pub fn load(
             var buffer: [500]u8 = undefined;
             const ref = revertUnderscores(&buffer, value);
             self.recent_reference = Reference.parse(ref) catch
+                Reference{ .module = .byzantine, .book = .matthew, .chapter = 1, .verse = 0, .word = 0 };
+            _ = iter.next();
+        } else if (std.mem.eql(u8, "secondary_reference", field)) {
+            var buffer: [500]u8 = undefined;
+            const ref = revertUnderscores(&buffer, value);
+            self.secondary_reference = Reference.parse(ref) catch
                 Reference{ .module = .byzantine, .book = .matthew, .chapter = 1, .verse = 0, .word = 0 };
             _ = iter.next();
         } else {
@@ -210,9 +224,17 @@ pub fn save(self: *const Preferences) error{OutOfMemory}!void {
 
     data.appendSliceAssumeCapacity("reference=");
     var out = std.Io.Writer.Allocating.init(self.gpa);
+    defer out.deinit();
     self.recent_reference.format(&out.writer) catch return error.OutOfMemory;
     var buffer: [500]u8 = undefined;
-    const ref = applyUnderscores(&buffer, out.written());
+    var ref = applyUnderscores(&buffer, out.written());
+    data.appendSliceAssumeCapacity(ref);
+    data.appendSliceAssumeCapacity("\n");
+
+    data.appendSliceAssumeCapacity("secondary_reference=");
+    out.clearRetainingCapacity();
+    self.secondary_reference.format(&out.writer) catch return error.OutOfMemory;
+    ref = applyUnderscores(&buffer, out.written());
     data.appendSliceAssumeCapacity(ref);
     data.appendSliceAssumeCapacity("\n");
 
