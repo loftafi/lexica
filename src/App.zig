@@ -20,6 +20,7 @@ dictionary_arena: std.heap.ArenaAllocator = undefined,
 default_bible: *Module,
 module_cache: ModuleCache,
 
+book_picker_overlay: BookPickerOverlay = undefined,
 bible_reader_screen: BibleReaderScreen = undefined,
 byz: ByzScreen = undefined,
 library: LibraryScreen = undefined,
@@ -142,6 +143,7 @@ pub fn destroy(self: *App) void {
     self.noto.deinit();
     self.word_info.deinit();
     self.bible_reader_screen.deinit();
+    self.book_picker_overlay.deinit();
 
     // Deinit supporting data structures
     self.lists.deinit(self.allocator);
@@ -212,6 +214,9 @@ pub fn initPanels(self: *App) !void {
 
     try self.bible_reader_screen.init(self);
     errdefer self.bible_reader_screen.deinit();
+
+    try self.book_picker_overlay.init(self);
+    errdefer self.book_picker_overlay.deinit();
 
     try self.library.init(self);
     errdefer self.library.deinit();
@@ -424,7 +429,14 @@ fn keypressEscape(
     }
     if (display.currentPanel()) |screen| {
         if (std.mem.eql(u8, screen.name, self.bible_reader_screen.panel.name)) {
-            try self.search_screen.show(display, screen, event);
+            if (self.book_picker_overlay.panel.visible == .visible) {
+                try self.book_picker_overlay.panel.setVisibility(display, .hidden);
+                return;
+            }
+            switch (self.bible_reader_screen.return_screen) {
+                .search => try self.search_screen.show(display, entity, event),
+                .library => try self.library.show(display, entity, event),
+            }
             return;
         }
         if (std.mem.eql(u8, screen.name, self.word_info.panel.name)) {
@@ -620,6 +632,7 @@ const ParsingQuiz = @import("ParsingQuiz.zig");
 const Preferences = @import("Preferences.zig");
 const ModuleCache = @import("ModuleCache.zig");
 
+const BookPickerOverlay = @import("BookPickerOverlay.zig");
 const BibleReaderScreen = @import("BibleReaderScreen.zig");
 const ByzScreen = @import("ByzScreen.zig");
 const LibraryScreen = @import("LibraryScreen.zig");

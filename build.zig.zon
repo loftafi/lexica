@@ -13,12 +13,12 @@
             .hash = "zig_objc-0.0.0-Ir_Sp_4tAQDXtPi51nW_jD9LOEzBvU9lofwO9Pzi6IB4",
         },
         .engine = .{
-            .url = "git+https://github.com/loftafi/engine?ref=0.67.0#2f03fde3d9666b802cb7e855206ffa31271a6bd4",
-            .hash = "engine-0.67.0-1VilCiLqTwjFZTYhfvvhU-SchpBpT_eEbiDdG_1-akjt",
+            .url = "git+https://github.com/loftafi/engine?ref=0.67.3#2c117140936addcef221e1ccb1e884b844221590",
+            .hash = "engine-0.67.3-1VilClrtTwi5cufRrHwapjil79g0YahmVI-LkzWKs6Ed",
         },
         .modules = .{
-            .url = "git+https://github.com/loftafi/modules?ref=0.6.2#19c252acbf74829e16bbd170741d9e55501e2703",
-            .hash = "modules-0.6.2-V0hsh4Mj9QCB-RL-Xgn10z24JqskJxONIK8u2RMqPEjY",
+            .url = "git+https://github.com/loftafi/modules?ref=0.7.0#b93911eabbc899ada9dd2dde8731af86bf6809e8",
+            .hash = "modules-0.7.0-V0hsh_Qp9QC-SJkKU4sKvOh8T3FY9nS1HH7r7irVHQvw",
         },
         .translator = .{
             .url = "git+https://github.com/loftafi/translator?ref=0.8.3#45155644e9c7599087bcb79194deec83a86f689b",

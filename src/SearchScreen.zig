@@ -228,7 +228,7 @@ pub fn tapResourceResult(
 ) error{OutOfMemory}!void {
     self.app.preference.recent_reference = self.reader_reference;
     self.app.preference.save() catch {};
-    try self.app.bible_reader_screen.setup(self.app.default_bible, &self.reader_reference);
+    try self.app.bible_reader_screen.setup(self.app.default_bible, &self.reader_reference, .search);
     try self.app.bible_reader_screen.show(display, entity, event);
     return;
 }

@@ -100,9 +100,10 @@ pub fn initBookPanel(
 pub fn show(
     self: *LibraryScreen,
     display: *Display,
-    _: *Entity,
+    entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
+    try self.app.menu_ui.displayMenus(display, entity);
     if (display.currentPanel()) |current| if (current == self.panel) return;
     self.setup() catch |e| {
         if (e == error.OutOfMemory) return error.OutOfMemory;
@@ -132,7 +133,7 @@ pub fn tapModule(
     if (try self.app.module_cache.get(self.app.allocator, self.app.io, module)) |m| {
         info("Tapped module {t} - making default", .{module});
         self.app.default_bible = m;
-        try self.app.bible_reader_screen.setup(self.app.default_bible, &self.app.preference.recent_reference);
+        try self.app.bible_reader_screen.setup(self.app.default_bible, &self.app.preference.recent_reference, .library);
         try self.app.bible_reader_screen.show(display, entity, event);
     } else {
         err("Tapped module {s} - Module not found", .{entity.name});

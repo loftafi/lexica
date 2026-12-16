@@ -11,6 +11,10 @@ divider: *Entity = undefined,
 
 popup: Popover = undefined,
 
+return_screen: ReturnScreen,
+
+pub const ReturnScreen = enum { search, library };
+
 pub fn show(
     self: *BibleReaderScreen,
     display: *Display,
@@ -30,9 +34,11 @@ pub fn setup(
     self: *BibleReaderScreen,
     module: *Module,
     reference: *const Reference,
+    return_screen: ReturnScreen,
 ) Allocator.Error!void {
     self.view.module = module;
     self.view2.module = module;
+    self.return_screen = return_screen;
 
     self.view.set(self.app.allocator, self.app.display, module, reference) catch |e| {
         err("Setup BibleReader panel with reference failed. {t}", .{e});
@@ -65,6 +71,7 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\      layout grows shrinks align centre centre
         \\      text_size small style faded
         \\      pad left=2em right=2em top=0.8em bottom=0.8em
+        \\      on_pressed tapResourcePicker1
         \\    button name "button" weight 2
         \\      layout grows shrinks align centre centre
         \\      style tinted
@@ -89,6 +96,7 @@ pub fn init(self: *BibleReaderScreen, app: *App) !void {
         \\      layout grows shrinks align centre centre
         \\      text_size small style faded
         \\      pad left=2em right=2em top=0.1em bottom=0.4em
+        \\      on_pressed tapResourcePicker2
         \\    button name "button" weight 2 hidden
         \\      layout grows shrinks align centre centre
         \\      pad left=0.1em right=0.6em top=0.1em bottom=0.8em
@@ -164,7 +172,42 @@ pub fn tapBack(
     entity: *Entity,
     event: *const Event,
 ) error{OutOfMemory}!void {
-    try self.app.search_screen.show(display, entity, event);
+    switch (self.return_screen) {
+        .search => try self.app.search_screen.show(display, entity, event),
+        .library => try self.app.library.show(display, entity, event),
+    }
+}
+
+pub fn tapResourcePicker1(
+    self: *BibleReaderScreen,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+) error{OutOfMemory}!void {
+    debug("resource picker 1", .{});
+    if (self.view.module) |module| {
+        self.app.book_picker_overlay.setup(module) catch |e| {
+            debug("resource picker initialisation failed. {t}", .{e});
+            return;
+        };
+        try self.app.book_picker_overlay.show(display, entity, event);
+    }
+}
+
+pub fn tapResourcePicker2(
+    self: *BibleReaderScreen,
+    display: *Display,
+    entity: *Entity,
+    event: *const Event,
+) error{OutOfMemory}!void {
+    debug("resource picker 2", .{});
+    if (self.view2.module) |module| {
+        self.app.book_picker_overlay.setup(module) catch |e| {
+            debug("resource picker initialisation failed. {t}", .{e});
+            return;
+        };
+        try self.app.book_picker_overlay.show(display, entity, event);
+    }
 }
 
 pub fn tapSplitScreen(
