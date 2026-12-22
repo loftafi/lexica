@@ -13,16 +13,12 @@
             .hash = "zig_objc-0.0.0-Ir_Sp_4tAQDXtPi51nW_jD9LOEzBvU9lofwO9Pzi6IB4",
         },
         .engine = .{
-            .url = "git+https://github.com/loftafi/engine?ref=0.67.3#2c117140936addcef221e1ccb1e884b844221590",
-            .hash = "engine-0.67.3-1VilClrtTwi5cufRrHwapjil79g0YahmVI-LkzWKs6Ed",
+            .url = "git+https://github.com/loftafi/engine?ref=0.67.5#31095051bc2328aafa2f3fc105bf5faa5425577f",
+            .hash = "engine-0.67.5-1VilCmnuTwi3qr07v_tyCspBGOAM28OTNwUlCiqaDVST",
         },
         .modules = .{
-            .url = "git+https://github.com/loftafi/modules?ref=0.7.0#b93911eabbc899ada9dd2dde8731af86bf6809e8",
-            .hash = "modules-0.7.0-V0hsh_Qp9QC-SJkKU4sKvOh8T3FY9nS1HH7r7irVHQvw",
-        },
-        .translator = .{
-            .url = "git+https://github.com/loftafi/translator?ref=0.8.3#45155644e9c7599087bcb79194deec83a86f689b",
-            .hash = "translator-0.8.3-cfHZxqBQAAB3nwFKdnNKAsMeux_ldoDdnDJlHEPnLZYv",
+            .url = "git+https://github.com/loftafi/modules?ref=0.8.0#082d1302dbe075c4c2cb163bba10be564cf6692f",
+            .hash = "modules-0.8.0-V0hsh7xm9QB3VVVfmEvOQkvVtc1RG-QtNK6fYEVsvD2T",
         },
     },
 

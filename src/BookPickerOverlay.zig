@@ -8,8 +8,10 @@ new_list_button: *Entity = undefined,
 bottom_spacer: *Entity = undefined,
 
 module: *modules.Module,
+name: *Entity = undefined,
 ot: *Entity = undefined,
 nt: *Entity = undefined,
+title: *Entity = undefined,
 chapter: *Entity = undefined,
 
 chosen_book: Book = undefined,
@@ -32,13 +34,24 @@ pub fn init(
         \\  pad left=1em right=1em bottom=50 top=0.5em
         \\  on_pressed hide
         \\  {
+        \\  panel horizontal layout grows shrinks align centre centre
+        \\      pad top=0.5em bottom=1em {
+        \\    button:name spacing 0.5em
+        \\      icon_default "icon book" never_focus
+        \\      icon_size width=1em height=1em
+        \\      style tinted
+        \\      text "name" hidden style tinted
+        \\      layout shrinks shrinks
+        \\  }
         \\  panel:ot horizontal_wrap
         \\    layout grows shrinks align centre centre
         \\    spacing 0.4em pad bottom=1em
         \\  panel:nt horizontal_wrap
         \\    layout grows shrinks align centre centre
         \\    spacing 0.4em pad bottom=1em
-        \\  label text "heading" hidden text_size subheading style tinted
+        \\  label:title text "title" hidden style tinted
+        \\    layout grows shrinks align centre centre
+        \\    pad bottom=1em
         \\  panel:chapter horizontal_wrap
         \\    layout grows shrinks align centre centre
         \\    spacing 0.4em pad bottom=1em
@@ -96,6 +109,9 @@ pub fn setup(
     var iter = module.books();
     var i: usize = 0;
 
+    try self.title.setVisibility(self.app.display, .hidden);
+    try self.name.setVisibility(self.app.display, .visible);
+    try self.name.setText(self.app.display, module.module.info().name);
     while (iter.next()) |book| {
         if (book == .matthew) {
             iter.i -= 1;
@@ -177,6 +193,7 @@ pub fn tapBook(
     _: *Event,
 ) error{OutOfMemory}!void {
     info("Tapped book {s}", .{entity.name});
+    try self.name.setVisibility(self.app.display, .hidden);
     self.chosen_book = Book.parse(entity.name);
     if (self.chosen_book == .unknown) {
         err("invalid button book name: {s}", .{entity.name});
@@ -192,6 +209,8 @@ pub fn tapBook(
         try button.setVisibility(display, .hidden);
         i += 1;
     }
+    try self.title.setVisibility(self.app.display, .visible);
+    try self.title.setText(display, self.chosen_book.info().english);
 
     i = 0;
     var iter = self.module.chapters(self.chosen_book);
@@ -201,7 +220,6 @@ pub fn tapBook(
         try button.setVisibility(display, .visible);
         const value = self.app.bucket.addFmt("{d}", .{chapter}) catch "";
         try button.setText(display, value);
-        err("iter {t} {d}", .{ self.chosen_book, chapter });
     }
 
     while (self.chapter.getChild(i)) |button| {

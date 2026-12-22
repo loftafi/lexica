@@ -22,6 +22,7 @@ pub fn init(
     var available: std.ArrayList(praxis.Module) = .empty;
     try available.append(gpa, praxis.Module.byzantine);
     try available.append(gpa, praxis.Module.nestle);
+    try available.append(gpa, praxis.Module.bsb);
 
     return .{
         .items = .init(gpa),
@@ -30,13 +31,15 @@ pub fn init(
     };
 }
 
-pub fn deinit(self: *ModuleCache, allocator: std.Allocator) void {
+pub fn deinit(self: *ModuleCache, gpa: Allocator) void {
+    engine.log.notice("module_cache deinit {d} module(s)", .{self.items.count()});
     var iter = self.items.valueIterator();
     while (iter.next()) |item| {
-        item.deinit(allocator);
+        item.*.deinit(gpa);
+        gpa.destroy(item.*);
     }
     self.items.deinit();
-    self.available_modules.deinit();
+    self.available_modules.deinit(gpa);
     self.* = undefined;
 }
 
@@ -56,12 +59,17 @@ pub fn get(
         }
     }
 
+    debug("Module {t} not loaded. Attempt to load.", .{module});
     for (self.available_modules.items) |item| {
         if (module == item) {
             if (self.loadModule(gpa, io, module)) |m| {
+                debug("Load Module {t} success.", .{module});
                 const r = try gpa.create(modules.Module);
                 r.* = m;
+                try self.items.put(module, r);
                 return r;
+            } else {
+                debug("Load Module {t} failed.", .{module});
             }
         }
     }

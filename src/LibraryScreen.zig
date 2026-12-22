@@ -52,6 +52,7 @@ pub fn init(
 
     _ = try self.initBookPanel(display, self.scroller, "Byzantine GNT", "Byzantine", .byzantine);
     _ = try self.initBookPanel(display, self.scroller, "Nestle 1904 GNT", "Nestle", .nestle);
+    _ = try self.initBookPanel(display, self.scroller, "Berean Standard Bible", "BSB", .bsb);
 }
 
 pub fn initBookPanel(
@@ -130,10 +131,20 @@ pub fn tapModule(
     info("Tapped module {s}", .{entity.name});
 
     const module = praxis.Module.parse(entity.name).value;
+    if (module == .unknown) {
+        err("Module {q} not recognised.", .{entity.name});
+        return;
+    }
+
     if (try self.app.module_cache.get(self.app.allocator, self.app.io, module)) |m| {
-        info("Tapped module {t} - making default", .{module});
+        info("Tapped module {t} - Setting as default", .{module});
         self.app.default_bible = m;
-        try self.app.bible_reader_screen.setup(self.app.default_bible, &self.app.preference.recent_reference, .library);
+        self.app.preference.recent_reference.module = m.module;
+        try self.app.bible_reader_screen.setup(
+            self.app.default_bible,
+            &self.app.preference.recent_reference,
+            .library,
+        );
         try self.app.bible_reader_screen.show(display, entity, event);
     } else {
         err("Tapped module {s} - Module not found", .{entity.name});

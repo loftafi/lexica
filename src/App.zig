@@ -91,7 +91,7 @@ pub fn create(
         config.*,
     );
     errdefer self.display.destroy();
-    self.module_cache = try .init(gpa, &self.display.resources);
+    self.module_cache = try .init(self.allocator, &self.display.resources);
 
     debug("Loading preferences", .{});
     try self.preference.load(gpa, self.display, &self.display.config, io);
@@ -107,7 +107,7 @@ pub fn create(
     self.display.setEventHook(self, @ptrCast(&eventHook));
     self.data_loaded_event = self.display.registerEventHook();
 
-    var a = io.async(loadModules, .{ self, gpa, io });
+    var a = io.async(loadModules, .{ self, io });
     errdefer _ = a.cancel(io);
 
     try self.initPanels();
@@ -124,6 +124,7 @@ pub fn create(
 
 /// Release all memory
 pub fn destroy(self: *App) void {
+    notice("app destroy began", .{});
     // Deinitialise any panels that need `deinit`.
     if (self.dictionary.lexemes.count() > 0) {
         debug("cleanup screens, dictionary was loaded with {d} records", .{self.dictionary.lexemes.count()});
@@ -145,13 +146,14 @@ pub fn destroy(self: *App) void {
     self.bible_reader_screen.deinit();
     self.book_picker_overlay.deinit();
 
+    self.module_cache.deinit(self.allocator);
+
     // Deinit supporting data structures
     self.lists.deinit(self.allocator);
     self.display.destroy();
     self.dictionary.destroy();
     self.dictionary_arena.deinit();
     self.bucket.deinit();
-    self.default_bible.deinit(self.allocator);
 
     const allocator = self.allocator;
     self.* = undefined;
@@ -329,7 +331,11 @@ pub fn makeAppBundle(
 pub const view_history_file = "view_history.txt";
 
 pub fn loadViewHistory(self: *App, dictionary: *Dictionary) !void {
-    const data = engine.loadPreferenceData(self.allocator, &self.display.config, view_history_file) catch |f| switch (f) {
+    const data = engine.loadPreferenceData(
+        self.allocator,
+        &self.display.config,
+        view_history_file,
+    ) catch |f| switch (f) {
         error.OutOfMemory => return error.OutOfMemory,
         else => |e| {
             err("loadActivityHistory() failed. file={q} error={t}", .{
@@ -535,7 +541,6 @@ pub fn resizeBackButton(
 /// up app opening time.
 pub fn loadModules(
     app: *App,
-    gpa: Allocator,
     io: std.Io,
 ) bool {
     const dict_name = "dict";
@@ -555,11 +560,11 @@ pub fn loadModules(
         return false;
     };
 
-    const dict_data = app.display.resources.read(gpa, io, resource) catch |e| {
+    const dict_data = app.display.resources.read(app.allocator, io, resource) catch |e| {
         err("Error while reading dictionary data file. {t}", .{e});
         return false;
     };
-    defer gpa.free(dict_data);
+    defer app.allocator.free(dict_data);
     debug("Dictionary: Beginning load. '{s}' data.len={d}", .{ dict_name, dict_data.len });
 
     const start = std.Io.Timestamp.now(io, .real).toMilliseconds();
@@ -575,7 +580,7 @@ pub fn loadModules(
     //
     const default_bible: praxis.Module = .byzantine;
     debug("Lookup default bible data module {t}", .{default_bible});
-    if (app.module_cache.get(gpa, io, default_bible)) |m| {
+    if (app.module_cache.get(app.allocator, io, default_bible)) |m| {
         app.default_bible = m orelse {
             err("Failed to load default bible {t}.", .{default_bible});
             @panic("Unable to startup, bible is missing.");

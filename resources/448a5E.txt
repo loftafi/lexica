@@ -1,0 +1,6 @@
+i:448a5E
+d:202611270645
+v:true
+c:Public Domain
+s:bsb
+l:https://berean.bible/licensing.htm
