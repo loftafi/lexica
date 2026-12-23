@@ -181,10 +181,12 @@ pub fn initPanels(self: *App) !void {
     // Load fonts after screen initialisation so that the
     // screen pixel density can be accounted for.
     var start = std.Io.Timestamp.now(self.io, .real).toMilliseconds();
-    try self.display.setDefaultFont("NotoSans-Regular", .unknown, .{});
-    try self.display.setDefaultFont("NotoSans-Regular", .english, .{});
-    try self.display.setDefaultFont("NotoSansKR-VF", .korean, .{});
-    try self.display.setDefaultFont("GentiumAlt", .greek, .{});
+    try self.display.setDefaultFont("NotoSans-Regular", .unknown, .{}, .all);
+    try self.display.setDefaultFont("NotoSans-Regular", .english, .{}, .all);
+    try self.display.setDefaultFont("NotoSans-Italic", .english, .{}, .italic);
+    try self.display.setDefaultFont("NotoSans-Bold", .english, .{}, .bold);
+    try self.display.setDefaultFont("NotoSansKR-VF", .korean, .{}, .all);
+    try self.display.setDefaultFont("GentiumAlt", .greek, .{}, .all);
     var end = std.Io.Timestamp.now(self.io, .real).toMilliseconds();
     info("Font load time {d}ms.", .{end - start});
 

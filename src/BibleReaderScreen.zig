@@ -334,7 +334,8 @@ pub const View = struct {
                         });
                         v += 1;
                     }
-                    try view.passage.writer.print("{s} ", .{word.text(p.text)});
+                    try appendEscaped(&view.passage.writer, word.text(p.text));
+                    try view.passage.writer.writeByte(' ');
                     const i = try view.words.alloc();
                     i.* = word;
                 }
@@ -371,6 +372,20 @@ pub const View = struct {
         }
     }
 };
+
+fn appendEscaped(out: *Writer, value: []const u8) std.Io.Writer.Error!void {
+    for (value) |c| {
+        if (c == '[' or c == '{') {
+            try out.writeAll("[i]");
+            continue;
+        }
+        if (c == ']' or c == '}') {
+            try out.writeAll("[/i]");
+            continue;
+        }
+        try out.writeByte(c);
+    }
+}
 
 pub const Popover = struct {
     const hint_width = 250;
@@ -471,8 +486,13 @@ pub const Popover = struct {
                 try self.parsing.setVisibility(display, .hidden);
             }
             parsing = i.parsing;
-            if (i.word_start > i.text_start) key = key[i.text_start - i.word_start ..];
-            if (i.word_end < i.text_end) key.len -= i.text_end - i.word_end;
+            if (i.word_start > i.text_start) {
+                const inset = i.word_start - i.text_start;
+                key = key[inset..];
+            }
+            if (i.word_end < i.text_end) {
+                key.len -= i.text_end - i.word_end;
+            }
         } else {
             try self.parsing.setText(display, "");
             try self.parsing.setVisibility(display, .hidden);
@@ -554,6 +574,7 @@ pub const Popover = struct {
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const ArrayList = std.ArrayList;
+const Writer = std.Io.Writer;
 
 const engine = @import("engine");
 const Display = engine.Display;

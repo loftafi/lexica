@@ -1,0 +1,7 @@
+i:p9a1B2E8
+d:202608170137
+v:true
+c:opensil
+l:https://notofonts.github.io/
+s:NotoSans-Italic
+s:NotoSans-Italic.ttf
